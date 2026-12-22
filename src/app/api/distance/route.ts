@@ -33,10 +33,11 @@ export async function GET( request: Request ) {
       round_trip_discount_percent: await getRoundTripDiscountPercent(),
     } );
   } catch ( error: unknown ) {
-    console.error( "Error calculating distance:", error );
+    const notFound = error instanceof Error && error.message === "Route not found";
+    if ( !notFound ) console.error( "Error calculating distance:", error );
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to calculate distance" },
-      { status: error instanceof Error && error.message === "Route not found" ? 404 : 500 }
+      { status: notFound ? 404 : 500 }
     );
   }
 }

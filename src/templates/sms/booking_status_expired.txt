@@ -1,0 +1,1 @@
+{{ company.name }}: we did not receive payment for booking {{ booking.reference }} in time, so your chauffeur hold has been released. You are welcome to book again.

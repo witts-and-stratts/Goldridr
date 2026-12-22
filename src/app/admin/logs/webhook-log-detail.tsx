@@ -3,10 +3,22 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/admin-ui/button";
-import { Badge } from "@/components/admin-ui/badge";
+import { Status, type StatusTone } from "@/components/admin-ui/status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/admin-ui/tabs";
 import type { WebhookLogDetail } from "./types";
 import styles from "@/styles/webhook-logs.module.css";
+
+const STATUS_TONES: Record<WebhookLogDetail[ "processingStatus" ], StatusTone> = {
+  processed: "success",
+  ignored: "neutral",
+  rejected: "danger",
+  failed: "danger",
+};
+
+function sentence( value: string ) {
+  const text = value.replaceAll( "_", " " );
+  return text.charAt( 0 ).toUpperCase() + text.slice( 1 );
+}
 
 function pretty( value: unknown ): string {
   if ( typeof value === "string" ) {
@@ -47,7 +59,7 @@ export function WebhookLogDetailPane( { log, loading, error, onRetry }: { log?: 
             <span className={styles.providerName}>{log.provider}</span>
             <h2>{log.eventType}</h2>
           </div>
-          <Badge variant={log.processingStatus === "failed" || log.processingStatus === "rejected" ? "destructive" : "outline"}>{log.processingStatus}</Badge>
+          <Status tone={STATUS_TONES[ log.processingStatus ]} className="capitalize">{log.processingStatus}</Status>
         </div>
         <p className={styles.requestId}>{log.requestId}</p>
       </header>
@@ -63,11 +75,11 @@ export function WebhookLogDetailPane( { log, loading, error, onRetry }: { log?: 
           <TabsContent value="overview">
             <dl className={styles.factGrid}>
               <Fact label="Received" value={new Intl.DateTimeFormat( undefined, { dateStyle: "medium", timeStyle: "long" } ).format( new Date( log.receivedAt ) )} />
-              <Fact label="Provider" value={log.provider} />
+              <Fact label="Provider" value={sentence( log.provider )} />
               <Fact label="Endpoint" value={`${log.method} ${log.endpoint}`} />
               <Fact label="HTTP response" value={log.responseStatus} />
-              <Fact label="Validation" value={log.validationStatus.replaceAll( "_", " " )} />
-              <Fact label="Processing" value={log.processingStatus} />
+              <Fact label="Validation" value={sentence( log.validationStatus )} />
+              <Fact label="Processing" value={sentence( log.processingStatus )} />
               <Fact label="Duration" value={`${log.durationMs} ms`} />
               <Fact label="Source IP" value={log.sourceIp} />
               <Fact label="Provider event ID" value={log.providerEventId} />

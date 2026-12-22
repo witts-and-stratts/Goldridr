@@ -299,7 +299,7 @@ export async function purgeExpiredWebhookLogs( now = new Date() ): Promise<numbe
   let deleted = 0;
   while ( true ) {
     const result = await pb.collection( pocketBaseCollections.webhookLogs ).getList( 1, 100, {
-      filter: pb.filter( "expiresAt <= {:now}", { now: now.toISOString() } ),
+      filter: pb.filter( "expiresAt <= {:now}", { now } ),
       fields: "id",
     } );
     if ( result.items.length === 0 ) return deleted;

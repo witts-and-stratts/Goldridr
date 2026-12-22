@@ -23,17 +23,18 @@ function pocketBaseStream( request: Request, session: AuthSession, cursor: numbe
   const unsubscribers: Array<() => Promise<void>> = [];
   let closed = false;
 
+  const cleanup = async () => {
+    closed = true;
+    if ( timer ) clearInterval( timer );
+    // PocketBase answers 404 when the realtime client has already disconnected.
+    await Promise.allSettled( unsubscribers.splice( 0 ).map( unsubscribe => unsubscribe() ) );
+  };
+
   const stream = new ReadableStream<Uint8Array>( {
     async start( controller ) {
       const encoder = new TextEncoder();
       const write = ( value: string ) => {
         if ( !closed ) controller.enqueue( encoder.encode( value ) );
-      };
-      const cleanup = async () => {
-        if ( closed ) return;
-        closed = true;
-        if ( timer ) clearInterval( timer );
-        await Promise.all( unsubscribers.map( unsubscribe => unsubscribe() ) );
       };
       request.signal.addEventListener( "abort", () => { void cleanup(); } );
 
@@ -65,18 +66,16 @@ function pocketBaseStream( request: Request, session: AuthSession, cursor: numbe
         for ( const notification of backlog ) {
           write( `id: ${ notification.recipientId }\nevent: notification\ndata: ${ JSON.stringify( notification ) }\n\n` );
         }
+        if ( closed ) return await cleanup();
         write( ": connected\n\n" );
         timer = setInterval( () => write( ": keepalive\n\n" ), 25_000 );
       } catch ( error ) {
+        const aborted = closed;
         await cleanup();
-        controller.error( error );
+        if ( !aborted ) controller.error( error );
       }
     },
-    async cancel() {
-      closed = true;
-      if ( timer ) clearInterval( timer );
-      await Promise.all( unsubscribers.map( unsubscribe => unsubscribe() ) );
-    },
+    cancel: cleanup,
   } );
   return response( stream );
 }

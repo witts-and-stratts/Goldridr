@@ -20,6 +20,7 @@ export interface Role {
 
 interface AdminContextValue {
   chauffeurs: Chauffeur[];
+  chauffeursLoading: boolean;
   currentRole: Role;
   session: AuthSession;
   selectedChauffeurId: string | null;
@@ -43,7 +44,7 @@ export function AdminProvider( {
       ? [ { id: session.chauffeurId, name: session.name, email: session.email } ]
       : [];
 
-  const { data: chauffeursData } = useQuery( {
+  const { data: chauffeursData, isPlaceholderData: chauffeursLoading } = useQuery( {
     queryKey: qk.chauffeurs(),
     queryFn: async () => {
       const res = await fetch( "/api/admin/chauffeurs" );
@@ -79,6 +80,7 @@ export function AdminProvider( {
   return (
     <AdminContext.Provider value={ {
       chauffeurs,
+      chauffeursLoading,
       currentRole,
       session,
       selectedChauffeurId,

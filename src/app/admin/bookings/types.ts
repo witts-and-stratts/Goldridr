@@ -11,6 +11,7 @@ export interface Booking {
   status: string;
   chauffeurId?: string | null;
   pin?: string | null;
+  roundTrip?: { leg: "outbound" | "return"; bookingReference: string; legChargeCents: number; totalCents: number; otherLeg: { reference: string; leg?: "outbound" | "return"; date: string; time: string; status: string } } | null;
   tripDetails: {
     pickupLocation?: string;
     dropoffLocation?: string;

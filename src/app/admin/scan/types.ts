@@ -1,5 +1,6 @@
 export interface DriverRide {
   reference: string;
+  leg?: "outbound" | "return" | null;
   status: string;
   tripType: string;
   date: string;

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CalendarPlus, Check, Copy, Loader2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin-ui/button";
+import { ConfirmDialog } from "@/components/admin-ui/confirm-dialog";
 
 function getFeedUrl( token: string ) {
   const origin = ( process.env.NEXT_PUBLIC_BASE_URL || window.location.origin ).replace( /\/$/, "" ).replace( /^http:/, "https:" );
@@ -15,6 +16,7 @@ export function CalendarSubscribeActions() {
   const [hasActiveFeed, setHasActiveFeed] = useState( false );
   const [isLoading, setIsLoading] = useState( true );
   const [isCreating, setIsCreating] = useState( false );
+  const [replaceOpen, setReplaceOpen] = useState( false );
   const [copied, setCopied] = useState( false );
   const feedUrl = feedToken ? getFeedUrl( feedToken ) : null;
 
@@ -30,7 +32,6 @@ export function CalendarSubscribeActions() {
   }, [] );
 
   const createFeed = async () => {
-    if ( hasActiveFeed && !window.confirm( "Replace the active calendar feed? Existing subscriptions will stop updating." ) ) return;
     setIsCreating( true );
     try {
       const response = await fetch( "/api/admin/bookings/feed-token", { method: "POST" } );
@@ -39,10 +40,16 @@ export function CalendarSubscribeActions() {
       setFeedToken( data.token );
       setHasActiveFeed( true );
       toast.success( "Calendar subscription link created" );
-    } catch ( error ) {
-      toast.error( error instanceof Error ? error.message : "Unable to create calendar feed" );
     } finally {
       setIsCreating( false );
+    }
+  };
+
+  const subscribe = async () => {
+    try {
+      await createFeed();
+    } catch ( error ) {
+      toast.error( error instanceof Error ? error.message : "Unable to create calendar feed" );
     }
   };
 
@@ -56,17 +63,32 @@ export function CalendarSubscribeActions() {
 
   if ( feedUrl ) {
     return <>
-      <Button variant="outline" size="sm" asChild>
-        <a href={feedUrl}><Smartphone className="size-3.5" /> Apple Calendar</a>
+      <Button variant="outline" asChild>
+        <a href={feedUrl}><Smartphone /> Apple Calendar</a>
       </Button>
       <Button variant="outline" size="icon" onClick={copyFeedUrl} aria-label="Copy calendar feed URL" title="Copy calendar feed URL">
-        {copied ? <Check className="size-3.5 text-green-500" /> : <Copy className="size-3.5" />}
+        {copied ? <Check className="text-success" /> : <Copy />}
       </Button>
     </>;
   }
 
-  return <Button variant="outline" size="sm" onClick={createFeed} disabled={isLoading || isCreating}>
-    {isLoading || isCreating ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarPlus className="size-3.5" />}
-    {hasActiveFeed ? "Replace Subscription" : "Subscribe"}
-  </Button>;
+  return <>
+    <Button
+      variant="outline"
+      onClick={() => { if ( hasActiveFeed ) setReplaceOpen( true ); else void subscribe(); }}
+      disabled={isLoading || isCreating}
+    >
+      {isLoading || isCreating ? <Loader2 className="animate-spin" /> : <CalendarPlus />}
+      {hasActiveFeed ? "Replace feed" : "Subscribe"}
+    </Button>
+    <ConfirmDialog
+      open={replaceOpen}
+      onOpenChange={setReplaceOpen}
+      title="Replace active calendar feed?"
+      description="Existing subscriptions will stop updating. Create a new feed link and resubscribe with it."
+      confirmLabel="Replace feed"
+      pendingLabel="Replacing…"
+      onConfirm={createFeed}
+    />
+  </>;
 }

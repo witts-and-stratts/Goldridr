@@ -1,8 +1,16 @@
 import nodemailer, { type Transporter } from "nodemailer";
-import { GetSendQuotaCommand, SendEmailCommand, SESClient } from "@aws-sdk/client-ses";
+import MailComposer from "nodemailer/lib/mail-composer";
+import { GetSendQuotaCommand, SendEmailCommand, SendRawEmailCommand, SESClient } from "@aws-sdk/client-ses";
 import { Resend } from "resend";
 import { getEmailConfig } from "./config";
 import type { EmailSendResult, EmailTransport, RenderedEmail } from "./types";
+
+const nodemailerAttachments = ( message: RenderedEmail ) =>
+  message.attachments?.map( attachment => ( {
+    filename: attachment.filename,
+    content: Buffer.from( attachment.content ),
+    contentType: attachment.contentType,
+  } ) );
 
 class SmtpEmailTransport implements EmailTransport {
   private readonly transporter: Transporter;
@@ -34,6 +42,7 @@ class SmtpEmailTransport implements EmailTransport {
       subject: message.subject,
       html: message.html,
       text: message.text,
+      attachments: nodemailerAttachments( message ),
       headers: {
         "X-Goldridr-Idempotency-Key": message.idempotencyKey,
         "X-Goldridr-Notification-Id": message.tags?.notification_id || "",
@@ -82,6 +91,7 @@ class MailpitEmailTransport implements EmailTransport {
       subject: message.subject,
       html: message.html,
       text: message.text,
+      attachments: nodemailerAttachments( message ),
       headers: {
         "X-Goldridr-Idempotency-Key": message.idempotencyKey,
         "X-Goldridr-Notification-Id": message.tags?.notification_id || "",
@@ -117,6 +127,7 @@ class SesApiEmailTransport implements EmailTransport {
   }
 
   async send( message: RenderedEmail ): Promise<EmailSendResult> {
+    if ( message.attachments?.length ) return this.sendRaw( message );
     const response = await this.client.send( new SendEmailCommand( {
       Source: message.from,
       ReplyToAddresses: message.replyTo ? [ message.replyTo ] : undefined,
@@ -128,6 +139,32 @@ class SesApiEmailTransport implements EmailTransport {
           Text: { Charset: "UTF-8", Data: message.text },
         },
       },
+      ConfigurationSetName: this.configurationSet,
+      Tags: Object.entries( message.tags || {} )
+        .filter( ( [ , value ] ) => value )
+        .map( ( [ Name, Value ] ) => ( { Name, Value } ) ),
+    } ) );
+    return {
+      provider: "ses_api",
+      messageId: response.MessageId || "",
+      accepted: message.to,
+      rejected: [],
+      metadata: { requestId: response.$metadata.requestId },
+    };
+  }
+
+  private async sendRaw( message: RenderedEmail ): Promise<EmailSendResult> {
+    const raw = await new MailComposer( {
+      from: message.from,
+      replyTo: message.replyTo,
+      to: message.to,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments: nodemailerAttachments( message ),
+    } ).compile().build();
+    const response = await this.client.send( new SendRawEmailCommand( {
+      RawMessage: { Data: raw },
       ConfigurationSetName: this.configurationSet,
       Tags: Object.entries( message.tags || {} )
         .filter( ( [ , value ] ) => value )
@@ -167,6 +204,11 @@ class ResendEmailTransport implements EmailTransport {
       subject: message.subject,
       html: message.html,
       text: message.text,
+      attachments: message.attachments?.map( attachment => ( {
+        filename: attachment.filename,
+        content: Buffer.from( attachment.content ),
+        contentType: attachment.contentType,
+      } ) ),
       tags: Object.entries( message.tags || {} )
         .filter( ( [ , value ] ) => value )
         .map( ( [ name, value ] ) => ( { name, value } ) ),

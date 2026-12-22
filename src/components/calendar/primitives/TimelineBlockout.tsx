@@ -11,35 +11,38 @@ interface TimelineBlockoutProps {
 export function TimelineBlockout({ blockout, style, onDelete, compact = false }: TimelineBlockoutProps) {
   return (
     <div
-      className="absolute rounded border-l-4 border-l-red-500 bg-red-500/10 select-none group overflow-hidden"
+      className="absolute rounded-md bg-destructive/10 select-none group overflow-clip"
       style={{
         ...style,
         backgroundImage:
-          "repeating-linear-gradient(45deg,rgba(239,68,68,.04) 0,rgba(239,68,68,.04) 5px,transparent 5px,transparent 10px)",
-        ...(compact ? { insetInline: "2px", padding: "4px" } : { left: "8px", right: "8px", padding: "8px" }),
+          "repeating-linear-gradient(45deg,color-mix(in oklch,var(--destructive),transparent 94%) 0 5px,transparent 5px 10px)",
+        ...(compact ? { insetInline: "4px", padding: "8px" } : { left: "8px", right: "8px", padding: "12px" }),
       }}
     >
-      <div className={`flex items-center gap-1 text-red-400 font-semibold ${compact ? "text-[8px]" : "text-[10px]"}`}>
-        <Lock className={compact ? "size-2.5 shrink-0" : "size-3 shrink-0"} />
-        <span>{compact ? "LOCKED" : "NO AVAILABILITY"}</span>
-        {compact && <span className="ml-auto">{blockout.time}</span>}
+      <div className={compact ? "sticky top-20" : "sticky top-3"}>
+      <div className="flex items-center gap-1.5 text-xs text-destructive">
+        <Lock className="size-3 shrink-0" />
+        <span>{compact ? "Blocked" : "No availability"}</span>
+        {compact && !blockout.isFullDay && <span className="ml-auto">{blockout.time}</span>}
       </div>
-      <p className={`font-semibold text-foreground truncate ${compact ? "text-[9px]" : "text-xs"}`}>
+      <p className="mt-0.5 text-sm text-foreground truncate">
         {blockout.title}
       </p>
       {!compact && (
-        <p className="text-[9px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {blockout.time} · {blockout.duration}m{" "}
           {blockout.recurring && blockout.recurring !== "none" && `· ${blockout.recurring}`}
         </p>
       )}
+      </div>
       {onDelete && (
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (confirm(`Delete "${blockout.title}"?`)) onDelete(blockout.id);
+            onDelete(blockout.id);
           }}
-          className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 transition-opacity text-[10px] px-0.5"
+          aria-label={`Delete ${blockout.title}`}
+          className="absolute top-1 right-1 size-7 rounded-md bg-popover opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-destructive transition-opacity text-xs"
         >
           ✕
         </button>

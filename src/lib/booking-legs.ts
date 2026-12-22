@@ -48,6 +48,15 @@ function withRoundTripLink( tripDetails: string, link: Record<string, unknown> )
   }
 }
 
+function details( booking: BookingRecord ): Record<string, unknown> {
+  try {
+    const value = JSON.parse( booking.tripDetails || "{}" );
+    return value && typeof value === "object" ? value as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+}
+
 /** The booking seen as a single leg: that leg's schedule, chauffeur, details and status. */
 export function rideView( booking: BookingRecord, leg: BookingLeg ): BookingRecord | undefined {
   const bookingReference = booking.bookingReference || booking.reference;
@@ -65,6 +74,9 @@ export function rideView( booking: BookingRecord, leg: BookingLeg ): BookingReco
   }
   const returnLeg: ReturnLegRecord | null | undefined = booking.returnLeg;
   if ( !returnLeg ) return undefined;
+  // Carry the round trip's leg prices so charges can be worked out from either ride.
+  const link = details( booking ).roundTrip as Record<string, unknown> | undefined;
+  const pricing = link ? { outboundCents: link.outboundCents, returnCents: link.returnCents, discountPercent: link.discountPercent, discountCents: link.discountCents } : {};
   return {
     ...booking,
     reference: rideReference( bookingReference, "return" ),
@@ -74,7 +86,7 @@ export function rideView( booking: BookingRecord, leg: BookingLeg ): BookingReco
     time: returnLeg.time,
     duration: returnLeg.duration,
     chauffeurId: returnLeg.chauffeurId,
-    tripDetails: withRoundTripLink( returnLeg.tripDetails, { leg: "return", pairedReference: bookingReference } ),
+    tripDetails: withRoundTripLink( returnLeg.tripDetails, { ...pricing, leg: "return", pairedReference: bookingReference } ),
     status: legStatus( booking, "return" ),
     pinConfirmedAt: returnLeg.pinConfirmedAt,
   };
@@ -97,21 +109,31 @@ export interface BookingCharges {
   roundTripDiscountPercent: number;
   roundTripDiscountCents: number;
   codeDiscountCents: number;
+  /** Discount an admin set when creating the booking. */
+  manualDiscountCents: number;
+  manualDiscountPercent: number;
   /** Difference left by an admin price override; negative when the override is below the list price. */
   adjustmentCents: number;
   totalCents: number;
 }
 
-function details( booking: BookingRecord ): Record<string, unknown> {
-  try {
-    const value = JSON.parse( booking.tripDetails || "{}" );
-    return value && typeof value === "object" ? value as Record<string, unknown> : {};
-  } catch {
-    return {};
-  }
-}
 
 const cents = ( value: unknown ) => Number.isFinite( Number( value ) ) ? Math.max( 0, Math.round( Number( value ) ) ) : 0;
+
+/** Legacy bookings predate the payment quote columns, so their fare lives in tripDetails. */
+export function bookingTotalCents( booking: Pick<BookingRecord, "quoteTotalCents" | "tripDetails"> ): number {
+  const quoted = cents( booking.quoteTotalCents );
+  if ( quoted > 0 ) return quoted;
+  let tripDetails: Record<string, unknown> = {};
+  try {
+    const parsed = JSON.parse( booking.tripDetails || "{}" );
+    if ( parsed && typeof parsed === "object" ) tripDetails = parsed as Record<string, unknown>;
+  } catch {
+    tripDetails = {};
+  }
+  const estimate = Number( tripDetails.estimatedTotal ?? tripDetails.estimatedPrice ?? 0 );
+  return Number.isFinite( estimate ) ? Math.max( 0, Math.round( estimate * 100 ) ) : 0;
+}
 
 /**
  * Splits what the customer was charged across the legs. Every discount on the
@@ -119,22 +141,29 @@ const cents = ( value: unknown ) => Number.isFinite( Number( value ) ) ? Math.ma
  * price, and the last leg absorbs rounding so the legs always add up to the total.
  */
 export function bookingCharges( booking: BookingRecord ): BookingCharges {
-  const totalCents = cents( booking.quoteTotalCents );
-  const codeDiscountCents = cents( booking.quoteDiscountCents );
-  const link = details( booking ).roundTrip as Record<string, unknown> | undefined;
+  const totalCents = bookingTotalCents( booking );
+  const trip = details( booking );
+  const quotedDiscountCents = cents( booking.quoteDiscountCents );
+  const codeDiscountCents = quotedDiscountCents || cents( trip.discountAmountCents );
+  const link = trip.roundTrip as Record<string, unknown> | undefined;
   const outboundCents = cents( link?.outboundCents );
   const returnCents = cents( link?.returnCents );
   const roundTripDiscountCents = cents( link?.discountCents );
   const roundTripDiscountPercent = Number( link?.discountPercent ) || 0;
+  const manual = trip.manualDiscount as Record<string, unknown> | undefined;
+  const manualDiscountCents = cents( manual?.cents );
+  const manualDiscountPercent = Number( manual?.percent ) || 0;
 
   if ( !booking.returnLeg || outboundCents + returnCents <= 0 ) {
-    const listCents = totalCents + codeDiscountCents;
+    const listCents = totalCents + codeDiscountCents + manualDiscountCents;
     return {
-      legs: [ { leg: "outbound", listCents, discountCents: codeDiscountCents, chargedCents: totalCents } ],
+      legs: [ { leg: "outbound", listCents, discountCents: codeDiscountCents + manualDiscountCents, chargedCents: totalCents } ],
       subtotalCents: listCents,
       roundTripDiscountPercent: 0,
       roundTripDiscountCents: 0,
       codeDiscountCents,
+      manualDiscountCents,
+      manualDiscountPercent,
       adjustmentCents: 0,
       totalCents,
     };
@@ -146,8 +175,8 @@ export function bookingCharges( booking: BookingRecord ): BookingCharges {
     { leg: "outbound", listCents: outboundCents, discountCents: outboundCents - outboundCharged, chargedCents: outboundCharged },
     { leg: "return", listCents: returnCents, discountCents: returnCents - ( totalCents - outboundCharged ), chargedCents: totalCents - outboundCharged },
   ];
-  const adjustmentCents = totalCents - ( subtotalCents - roundTripDiscountCents - codeDiscountCents );
-  return { legs, subtotalCents, roundTripDiscountPercent, roundTripDiscountCents, codeDiscountCents, adjustmentCents, totalCents };
+  const adjustmentCents = totalCents - ( subtotalCents - roundTripDiscountCents - codeDiscountCents - manualDiscountCents );
+  return { legs, subtotalCents, roundTripDiscountPercent, roundTripDiscountCents, codeDiscountCents, manualDiscountCents, manualDiscountPercent, adjustmentCents, totalCents };
 }
 
 export function legChargeCents( booking: BookingRecord, legs: BookingLeg[] ): number {

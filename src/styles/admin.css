@@ -1,125 +1,4 @@
-/*
- * Admin overrides — resets the luxury frontend theme back to
- * standard shadcn/ui defaults (neutral dark) so the admin looks like
- * a fresh project.
- *
- * Tokens live on body:has(.admin-dashboard) so they also reach Radix
- * portals (dialogs, dropdowns, toasts), which render as direct children
- * of <body>, outside .admin-dashboard. The selector never matches on
- * the public site, so nothing bleeds.
- */
-
-body:has(.admin-dashboard) {
-  /* ── Typography ──────────────────────────────────── */
-  /* Override the luxury Epilogue / Engravers fonts */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  /* Custom font aliases from the frontend */
-  --font-wide: var(--font-sans);
-  --font-widest: var(--font-sans);
-
-  font-family: var(--font-sans);
-
-  /* ── Gold → neutral white ────────────────────────── */
-  /* The shared Button uses text-gold / hover:bg-gold everywhere.
-     Remapping --gold to near-white makes it look like standard shadcn. */
-  --gold: oklch(0.922 0 0);
-
-  /* ── Radius ──────────────────────────────────────── */
-  /* Frontend uses --radius: 0 (sharp corners). shadcn default is 0.625rem */
-  --radius: 0.625rem;
-
-  /* ── Colour scale — stock shadcn dark (neutral) ──── */
-  --background:          oklch(0.145 0 0);
-  --foreground:          oklch(0.985 0 0);
-
-  --card:                oklch(0.205 0 0);
-  --card-foreground:     oklch(0.985 0 0);
-
-  --popover:             oklch(0.205 0 0);
-  --popover-foreground:  oklch(0.985 0 0);
-
-  --primary:             oklch(0.922 0 0);
-  --primary-foreground:  oklch(0.205 0 0);
-
-  --secondary:           oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-
-  --muted:               oklch(0.269 0 0);
-  --muted-foreground:    oklch(0.708 0 0);
-
-  --accent:              oklch(0.269 0 0);
-  --accent-foreground:   oklch(0.985 0 0);
-
-  --destructive:         oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-
-  --border:              oklch(1 0 0 / 10%);
-  --input:               oklch(1 0 0 / 15%);
-  --ring:                oklch(0.556 0 0);
-
-  /* ── Sidebar ─────────────────────────────────────── */
-  --sidebar:                      oklch(0.205 0 0);
-  --sidebar-foreground:           oklch(0.985 0 0);
-  --sidebar-primary:              oklch(0.922 0 0);
-  --sidebar-primary-foreground:   oklch(0.205 0 0);
-  --sidebar-accent:               oklch(0.269 0 0);
-  --sidebar-accent-foreground:    oklch(0.985 0 0);
-  --sidebar-border:               oklch(1 0 0 / 10%);
-  --sidebar-ring:                 oklch(0.556 0 0);
-}
-
-/*
- * The next/font face variables are remapped one level below <body> so body
- * keeps the real hashed font names; the booking overlay re-inherits them.
- */
-body:has(.admin-dashboard) > * {
-  --font-engravers: var(--font-sans);
-  --font-epilogue: var(--font-sans);
-  --font-engry: var(--font-sans);
-}
-
-/*
- * The admin "Create booking" overlay must look exactly like the public /book
- * page, so while it is open every other body child (the overlay's portal and
- * any popovers it opens) gets the frontend theme back. Values mirror :root in
- * globals.css.
- */
-body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.admin-dashboard)) {
-  --font-engravers: inherit;
-  --font-epilogue: inherit;
-  --font-engry: inherit;
-  --font-sans: var(--font-epilogue);
-  --font-serif: var(--font-engry);
-  --font-wide: var(--font-engravers);
-  --font-widest: var(--font-engravers);
-  --font-mono: monospace;
-  font-family: var(--font-epilogue);
-
-  --gold: #C29E66;
-  --radius: 0;
-  --background: oklch(0% 0 0);
-  --foreground: oklch(100% 0.00011 271.152);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: var(--gold);
-  --primary-foreground: oklch(0.99 0.02 95);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.922 0 0);
-  --input: oklch(26.862% 0.00003 271.152);
-  --ring: oklch(62.075% 0.06772 90.362);
-}
+/* Admin layout. Theme tokens live in ./system/admin.css. */
 
 .admin-dashboard {
   height: 100dvh;
@@ -128,63 +7,132 @@ body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.
   overflow: hidden;
 }
 
-/*
- * The shared luxury components (src/components/ui) hardcode rounded-none
- * and text-xs. Restore stock shadcn corners and sizing wherever they are
- * used inside the admin (but not in the booking overlay, which mirrors
- * the public /book page). admin.css is unlayered, so these win over
- * Tailwind's layered utilities.
- */
-:is(.admin-dashboard, body:has(.admin-dashboard):not(:has(.booking-overlay)) > *) :is(
-  [data-slot="button"],
-  [data-slot="input"],
-  [data-slot="textarea"],
-  [data-slot="select-trigger"],
-  [data-sidebar="menu-button"],
-  [data-sidebar="menu-sub-button"]
-) {
-  border-radius: calc(var(--radius) - 2px);
+/* ── Bookings table pinning ───────────────────────────────────────────── */
+.bookings-table-wrap {
+  max-height: calc(100dvh - 28rem);
+  overflow-y: auto;
 }
 
-:is(.admin-dashboard, body:has(.admin-dashboard):not(:has(.booking-overlay)) > *) [data-slot="button"] {
-  font-size: 0.875rem;
+.bookings-table thead tr {
+  z-index: 30;
 }
 
-:is(.admin-dashboard, body:has(.admin-dashboard):not(:has(.booking-overlay)) > *) :is(
-  [data-slot="select-content"],
-  [data-slot="dialog-content"]
-) {
-  border-radius: var(--radius);
+.bookings-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--background);
 }
 
-:is(.admin-dashboard, body:has(.admin-dashboard):not(:has(.booking-overlay)) > *) [data-slot="select-item"] {
-  border-radius: calc(var(--radius) - 4px);
+.bookings-table th:first-child,
+.bookings-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background: var(--background);
 }
 
-:is(.admin-dashboard, body:has(.admin-dashboard):not(:has(.booking-overlay)) > *) [data-slot="scroll-area-thumb"] {
-  border-radius: 9999px;
+.bookings-table th:first-child::before,
+.bookings-table td:first-child::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 12px;
+  background: inherit;
+  pointer-events: none;
+}
+
+.bookings-table.bookings-table-scrolled-x th:first-child,
+.bookings-table.bookings-table-scrolled-x td:first-child {
+  box-shadow: inset -1px 0 0 var(--border);
+}
+
+.bookings-table thead th:first-child,
+.bookings-table thead th:last-child {
+  z-index: 40;
+}
+
+.bookings-table thead th:first-child {
+  left: 0;
+}
+
+.bookings-table th:last-child {
+  position: sticky;
+  right: 0;
+  width: 3rem;
+  background: var(--background);
+}
+
+.bookings-table td:last-child {
+  position: sticky;
+  right: 0;
+  width: 3rem;
+  background: transparent;
+}
+
+.bookings-table th:last-child::after,
+.bookings-table td:last-child::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -12px;
+  width: 12px;
+  background: inherit;
+  pointer-events: none;
+}
+
+.bookings-table.bookings-table-overflowing th:last-child,
+.bookings-table.bookings-table-overflowing td:last-child {
+  background: linear-gradient(to right, transparent 0%, var(--background) 55%);
+}
+
+.bookings-table.bookings-table-overflowing th:last-child::after,
+.bookings-table.bookings-table-overflowing td:last-child::after {
+  background: var(--background);
+}
+
+.bookings-table tbody tr:hover td:first-child {
+  background: color-mix(in srgb, var(--background), var(--foreground) 4%);
+}
+
+.bookings-table.bookings-table-overflowing tbody tr:hover td:last-child {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    color-mix(in srgb, var(--background), var(--foreground) 4%) 55%
+  );
+}
+
+.bookings-table.bookings-table-overflowing tbody tr:hover td:last-child::after {
+  background: color-mix(in srgb, var(--background), var(--foreground) 4%);
 }
 
 /* ── BookingDetailDialog ledger layout ────────────────────────────────── */
 .booking-detail {
+  position: relative;
   display: flex;
   flex-direction: column;
-  max-height: 75vh;
+  max-height: 88dvh;
 }
 
 .booking-detail-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.25rem;
+  padding: 1.75rem 2rem 1.5rem;
   border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0));
 }
 
 .booking-detail-fare {
-  font-size: 1.875rem;
-  font-weight: 500;
-  line-height: 1.05;
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--primary);
   margin-top: 0.5rem;
@@ -195,6 +143,7 @@ body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.
   flex-direction: column;
   align-items: flex-end;
   gap: 0.5rem;
+  padding-top: 2rem;
 }
 
 .booking-detail-body {
@@ -202,7 +151,7 @@ body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.
 }
 
 .booking-detail-section {
-  padding: 1.125rem 1.25rem 1.25rem;
+  padding: 1.25rem 2rem 1.5rem;
 }
 
 .booking-detail-section + .booking-detail-section {
@@ -210,21 +159,38 @@ body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.
 }
 
 .booking-detail-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.8rem;
+  font-family: var(--font-heading);
   font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted-foreground);
-  margin-bottom: 0.875rem;
+}
+
+.booking-detail-panel {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.025);
+  overflow: hidden;
 }
 
 .booking-detail-rows {
   display: grid;
-  gap: 1rem;
 }
 
 .booking-detail-row {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 0.95rem 1.25rem;
+}
+
+.booking-detail-rows > .booking-detail-row + .booking-detail-row {
+  border-top: 1px solid color-mix(in oklab, var(--border), transparent 30%);
 }
 
 .booking-detail-row-inline {
@@ -244,11 +210,84 @@ body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.
 }
 
 .booking-detail-row-label {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
-  padding-top: 0.125rem;
+}
+
+.booking-detail-row-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: color-mix(in oklab, var(--muted-foreground), transparent 25%);
+}
+
+.booking-detail-contact {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1.05rem 1.25rem;
+}
+
+.booking-detail-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.booking-detail-contact-links {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.45rem;
+}
+
+.booking-detail-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  transition: color 0.15s ease;
+  word-break: break-word;
+}
+
+.booking-detail-contact-link svg {
+  flex-shrink: 0;
+  color: color-mix(in oklab, var(--muted-foreground), transparent 20%);
+}
+
+.booking-detail-contact-link:hover {
+  color: var(--foreground);
+}
+
+.booking-detail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--foreground);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.booking-detail-chip svg {
+  color: color-mix(in oklab, var(--muted-foreground), transparent 15%);
 }
 
 .booking-detail-foot {
@@ -256,15 +295,42 @@ body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.875rem 1.25rem;
+  padding: 1.05rem 2rem 1.25rem;
   border-top: 1px solid var(--border);
+  background: rgb(0 0 0 / 0.14);
 }
 
 @media (max-width: 520px) {
+  .booking-detail-head,
+  .booking-detail-section,
+  .booking-detail-foot {
+    padding-inline: 1.25rem;
+  }
+
+  .booking-detail-head {
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .booking-detail-meta {
+    align-items: flex-start;
+    padding-top: 0;
+  }
+
+  .booking-detail-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .booking-detail-contact {
+    padding: 0.95rem 1rem;
+  }
+
   .booking-detail-row-inline {
     align-items: stretch;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.55rem;
   }
 
   .booking-detail-row-inline > :not(.booking-detail-row-label) {

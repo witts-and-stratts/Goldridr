@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import {
   CalendarIcon,
@@ -191,8 +191,8 @@ export function WebhookLogsPage( { provider }: { provider?: LogProvider } ) {
                 <button key={item.id} type="button" className={cn( styles.logRow, effectiveSelectedId === item.id && styles.logRowSelected )} onClick={() => selectLog( item.id )}>
                   <span className={cn( styles.statusDot, styles[ `status_${ item.processingStatus }` ] )} aria-hidden />
                   <span className={styles.logMain}>
-                    <span className={styles.logTopline}><strong>{item.eventType}</strong><time dateTime={item.receivedAt}>{new Intl.DateTimeFormat( undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" } ).format( new Date( item.receivedAt ) )}</time></span>
-                    <span className={styles.logPreview}>{item.preview || item.providerEventId || item.requestId}</span>
+                    <span className={styles.logTopline}><strong>{item.eventType}</strong><time dateTime={item.receivedAt}>{format( new Date( item.receivedAt ), isToday( new Date( item.receivedAt ) ) ? "h:mm:ss a" : "MMM d, h:mm a" )}</time></span>
+                    <span className={styles.logPreview}>{item.preview && item.preview !== item.eventType ? item.preview : item.providerEventId || item.requestId}</span>
                     <span className={styles.logMetadata}><span className={styles.outcomeLabel}>{item.processingStatus}</span><span>{item.provider}</span><span>HTTP {item.responseStatus}</span><span>{item.durationMs} ms</span></span>
                   </span>
                 </button>

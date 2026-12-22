@@ -56,9 +56,8 @@ export async function sendPushToUsers( _store: unknown, userIds: string[], messa
 
 export async function processPushReceipts( _store: unknown ): Promise<{ checked: number; delivered: number; failed: number }> {
   const pb = getPocketBaseClient();
-  const now = new Date().toISOString();
   const pending = await pb.collection( pocketBaseCollections.pushReceipts ).getList( 1, EXPO_RECEIPT_BATCH, {
-    filter: pb.filter( "status = 'pending' && nextCheckAt <= {:now}", { now } ), sort: "nextCheckAt,created",
+    filter: pb.filter( "status = 'pending' && nextCheckAt <= {:now}", { now: new Date() } ), sort: "nextCheckAt,created",
   } );
   if ( pending.items.length === 0 ) return { checked: 0, delivered: 0, failed: 0 };
   const response = await fetch( EXPO_RECEIPTS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify( { ids: pending.items.map( item => item.ticketId ) } ) } );

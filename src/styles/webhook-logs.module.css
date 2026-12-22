@@ -5,31 +5,32 @@
 }
 
 .header {
-  @apply shrink-0 border-b px-4 py-4 lg:px-5;
+  @apply shrink-0 px-5 pt-6 pb-6 md:px-10 md:pt-8;
 }
 
 .headerRow {
-  @apply flex flex-wrap items-start justify-between gap-3;
+  @apply flex flex-wrap items-start justify-between gap-x-8 gap-y-5;
 }
 
 .title {
-  @apply text-lg font-semibold tracking-tight;
+  @apply font-display text-[1.75rem] leading-9 font-normal tracking-[-0.01em];
 }
 
 .subtitle {
-  @apply mt-0.5 text-xs text-muted-foreground;
+  @apply mt-1.5 text-sm text-muted-foreground;
 }
 
 .headerActions {
-  @apply flex items-center gap-2;
+  @apply flex items-center gap-2.5;
 }
 
 .providerNav {
-  @apply mt-4 flex items-center gap-1 overflow-x-auto border-b;
+  @apply mt-8 flex items-center gap-7 overflow-x-auto border-b;
+  scrollbar-width: none;
 }
 
 .providerLink {
-  @apply -mb-px border-b-2 border-transparent px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  @apply -mb-px border-b border-transparent pb-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45;
 }
 
 .providerLinkActive {
@@ -37,35 +38,35 @@
 }
 
 .filters {
-  @apply mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(240px,1fr)_150px_160px_150px_auto_auto];
+  @apply mt-5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center;
 }
 
 .searchField {
-  @apply relative sm:col-span-2 lg:col-span-1;
+  @apply relative col-span-2 sm:min-w-60 sm:flex-1;
 }
 
 .searchIcon {
-  @apply pointer-events-none absolute left-3 top-1/2 z-10 size-3.5 -translate-y-1/2 text-muted-foreground;
+  @apply pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground;
 }
 
 .filterControl {
-  @apply h-9 w-full text-xs;
+  @apply w-full sm:w-40;
 }
 
 .dateControl {
-  @apply h-9 justify-start whitespace-nowrap text-xs font-normal;
+  @apply justify-start whitespace-nowrap font-normal;
 }
 
 .shell {
-  @apply grid min-h-0 flex-1 lg:grid-cols-[390px_minmax(0,1fr)];
+  @apply grid min-h-0 flex-1 border-t lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)];
 }
 
 .listPane {
-  @apply flex min-h-0 flex-col border-r bg-sidebar/30;
+  @apply flex min-h-0 flex-col border-r px-2 pt-4 md:px-7 lg:bg-card/30;
 }
 
 .listMeta {
-  @apply flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground;
+  @apply mb-2 flex items-center justify-between border-b px-3 pb-3 text-sm text-muted-foreground;
 }
 
 .logList {
@@ -73,7 +74,7 @@
 }
 
 .logRow {
-  @apply grid w-full grid-cols-[8px_minmax(0,1fr)] gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+  @apply grid w-full grid-cols-[8px_minmax(0,1fr)] gap-3.5 rounded-lg px-3 py-4 text-left transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45;
 }
 
 .logRowSelected {
@@ -85,11 +86,11 @@
 }
 
 .status_processed {
-  @apply bg-emerald-500;
+  @apply bg-success;
 }
 
 .status_ignored {
-  @apply bg-amber-500;
+  @apply bg-warning;
 }
 
 .status_rejected,
@@ -106,7 +107,7 @@
 }
 
 .logTopline strong {
-  @apply truncate text-xs font-medium;
+  @apply truncate text-sm font-medium;
 }
 
 .logTopline time {
@@ -114,15 +115,19 @@
 }
 
 .logPreview {
-  @apply mt-1 block truncate text-xs text-muted-foreground;
+  @apply mt-1 block truncate text-sm text-muted-foreground;
 }
 
 .logMetadata {
-  @apply mt-2 flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground;
+  @apply mt-1.5 flex items-center gap-2 text-xs text-muted-foreground;
+}
+
+.logMetadata > span:not(:last-child) {
+  @apply capitalize;
 }
 
 .outcomeLabel {
-  @apply font-medium text-foreground;
+  @apply text-foreground;
 }
 
 .logMetadata span + span::before {
@@ -131,7 +136,7 @@
 }
 
 .pagination {
-  @apply flex items-center justify-center gap-3 border-t px-3 py-2 text-xs text-muted-foreground;
+  @apply flex items-center justify-center gap-4 border-t px-3 py-4 text-sm text-muted-foreground;
 }
 
 .skeletonList {
@@ -139,7 +144,7 @@
 }
 
 .skeletonRow {
-  @apply h-[86px] animate-pulse border-b bg-muted/40;
+  @apply mb-2 h-20 animate-pulse rounded-lg bg-muted/40;
 }
 
 .emptyState {
@@ -163,7 +168,7 @@
 }
 
 .detailHeader {
-  @apply shrink-0 border-b px-5 py-4;
+  @apply shrink-0 border-b px-6 pt-5 pb-5 md:pr-10 md:pl-8;
 }
 
 .detailTitleRow {
@@ -175,15 +180,15 @@
 }
 
 .providerName {
-  @apply text-xs font-medium uppercase tracking-wider text-muted-foreground;
+  @apply text-sm text-muted-foreground capitalize;
 }
 
 .detailTitle h2 {
-  @apply mt-1 truncate text-base font-semibold;
+  @apply mt-0.5 truncate font-display text-xl leading-8 font-normal;
 }
 
 .requestId {
-  @apply mt-2 truncate font-mono text-xs text-muted-foreground;
+  @apply mt-1 truncate font-mono text-xs text-muted-foreground;
 }
 
 .tabs {
@@ -191,51 +196,55 @@
 }
 
 .tabList {
-  @apply mx-5 mt-3 h-auto shrink-0 justify-start overflow-x-auto;
+  @apply mx-6 mt-5 h-auto shrink-0 justify-start overflow-x-auto md:mx-8;
 }
 
 .tabBody {
-  @apply min-h-0 flex-1 overflow-y-auto px-5 py-4;
+  @apply min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-7 md:px-8;
 }
 
 .factGrid {
-  @apply grid gap-px overflow-hidden border bg-border sm:grid-cols-2;
+  @apply grid gap-x-8 gap-y-6 sm:grid-cols-2;
 }
 
 .fact {
-  @apply min-w-0 bg-background p-3;
+  @apply min-w-0;
 }
 
 .fact dt {
-  @apply text-xs font-medium uppercase tracking-wide text-muted-foreground;
+  @apply text-sm text-muted-foreground;
 }
 
 .fact dd {
-  @apply mt-1 break-words text-xs;
+  @apply mt-1 break-words text-sm;
 }
 
 .stack {
-  @apply space-y-5;
+  @apply space-y-6;
+}
+
+.stack > section + section {
+  @apply border-t pt-6;
 }
 
 .stack h3 {
-  @apply mb-2 text-xs font-medium;
+  @apply mb-3 text-sm font-medium;
 }
 
 .codeWrap {
-  @apply relative overflow-hidden border bg-muted/25;
+  @apply relative overflow-hidden rounded-lg bg-card;
 }
 
 .codeWrap > button {
-  @apply absolute right-2 top-2 z-10 bg-background/90;
+  @apply absolute right-3 top-3 z-10 bg-card/90;
 }
 
 .codeWrap pre {
-  @apply max-h-[55vh] overflow-auto whitespace-pre-wrap break-all p-4 pr-12 font-mono text-xs leading-5;
+  @apply max-h-[55vh] overflow-auto whitespace-pre-wrap break-all p-5 pr-14 font-mono text-xs leading-6;
 }
 
 .noData {
-  @apply border border-dashed px-4 py-8 text-center text-xs text-muted-foreground;
+  @apply py-10 text-center text-sm text-muted-foreground;
 }
 
 .detailEmpty {
@@ -243,11 +252,23 @@
 }
 
 .detailSkeleton {
-  @apply space-y-3 p-5;
+  @apply space-y-4 p-8;
 }
 
 .detailSkeleton div {
-  @apply h-16 animate-pulse bg-muted/50;
+  @apply h-16 animate-pulse rounded-lg bg-muted/50;
+}
+
+/* Hairline between consecutive rows, inset to the row padding and hidden next to a highlighted row. */
+.logRow + .logRow {
+  @apply relative before:pointer-events-none before:absolute before:inset-x-3 before:-top-px before:h-px before:bg-border;
+}
+
+.logRowSelected::before,
+.logRow:hover::before,
+.logRowSelected + .logRow::before,
+.logRow:hover + .logRow::before {
+  @apply opacity-0;
 }
 
 @media (max-width: 1023px) {
@@ -266,6 +287,6 @@
   }
 
   .providerNav {
-    @apply -mx-4 px-4;
+    @apply -mx-5 px-5;
   }
 }

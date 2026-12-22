@@ -10,6 +10,7 @@ type BookingFlowActionsProps = {
   contactFormId: string;
   isSubmitting: boolean;
   onConfirm: () => void;
+  confirmLabel?: string;
 };
 
 export function BookingFlowActions({
@@ -19,6 +20,7 @@ export function BookingFlowActions({
   contactFormId,
   isSubmitting,
   onConfirm,
+  confirmLabel = 'Confirm Booking',
 }: BookingFlowActionsProps) {
   if (step === 1) {
     return (
@@ -56,7 +58,7 @@ export function BookingFlowActions({
       onClick={onConfirm}
       className='booking-flow__footer-action'
     >
-      {isSubmitting ? 'Processing booking…' : 'Confirm Booking'}
+      {isSubmitting ? 'Processing booking…' : confirmLabel}
     </Button>
   );
 }

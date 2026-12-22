@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu"
+import { fieldSize, fieldSurface } from "@/components/ui/recipes"
 import { cn } from "@/lib/utils"
 
 interface Chauffeur {
@@ -41,7 +42,7 @@ function getInitials(name: string) {
 const COLORS = [
   "bg-blue-500/20 text-blue-600",
   "bg-purple-500/20 text-purple-600",
-  "bg-green-500/20 text-green-600",
+  "bg-green-500/20 text-success",
   "bg-orange-500/20 text-orange-600",
   "bg-pink-500/20 text-pink-600",
   "bg-teal-500/20 text-teal-600",
@@ -64,14 +65,16 @@ export function ChauffeurPicker({ chauffeurs, value, onChange, disabled, classNa
         <button
           type="button"
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background transition-colors hover:bg-accent/40 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex items-center gap-2.5",
+            fieldSurface,
+            fieldSize,
             className
           )}
         >
           {selected ? (
             <>
               <Avatar className="h-6 w-6">
-                <AvatarFallback className={cn("text-[10px]", colorFor(selected.name))}>
+                <AvatarFallback className={cn("text-xs", colorFor(selected.name))}>
                   {getInitials(selected.name)}
                 </AvatarFallback>
               </Avatar>
@@ -89,7 +92,7 @@ export function ChauffeurPicker({ chauffeurs, value, onChange, disabled, classNa
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="w-56" align="start">
+      <DropdownMenuContent className="min-w-[var(--radix-dropdown-menu-trigger-width)]" align="start">
         <DropdownMenuLabel>Assign Chauffeur</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
@@ -111,14 +114,14 @@ export function ChauffeurPicker({ chauffeurs, value, onChange, disabled, classNa
               onClick={() => onChange(c.id)}
             >
               <Avatar className="h-7 w-7">
-                <AvatarFallback className={cn("text-[10px]", colorFor(c.name))}>
+                <AvatarFallback className={cn("text-xs", colorFor(c.name))}>
                   {getInitials(c.name)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col min-w-0">
                 <span className="font-medium truncate">{c.name}</span>
                 {c.email && (
-                  <span className="text-[10px] text-muted-foreground truncate">{c.email}</span>
+                  <span className="text-xs text-muted-foreground truncate">{c.email}</span>
                 )}
               </div>
               {value === c.id && <Check className="ml-auto h-4 w-4 shrink-0" />}
@@ -142,7 +145,7 @@ export function AvatarGroup({ chauffeurs, max = 3, size = "md" }: AvatarGroupPro
   const overflow = chauffeurs.length - max
 
   const dim = size === "sm" ? "h-6 w-6" : "h-8 w-8"
-  const text = size === "sm" ? "text-[9px]" : "text-[11px]"
+  const text = size === "sm" ? "text-xs" : "text-xs"
 
   return (
     <div className="flex items-center -space-x-2">

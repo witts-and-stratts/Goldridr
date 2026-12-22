@@ -31,4 +31,14 @@ export interface BookingData {
   attendees: BookingAttendee[];
   responses: BookingResponses;
   metadata: Record<string, unknown>;
+  /** The return leg of a round trip; `start`, `responses` and `status` above describe the outbound leg. */
+  returnTrip?: BookingLegData;
+}
+
+export interface BookingLegData {
+  reference: string;
+  status: string;
+  start: string;
+  end: string;
+  responses: BookingResponses;
 }

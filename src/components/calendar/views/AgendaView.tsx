@@ -39,15 +39,15 @@ export function AgendaView() {
   if (agenda.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground select-none">
-        <CalendarIcon className="size-10 mb-2 opacity-20" />
-        <p className="text-xs font-medium uppercase tracking-widest opacity-40">No upcoming events</p>
+        <CalendarIcon className="size-7 mb-3 opacity-60" />
+        <p className="text-sm">No upcoming events</p>
       </div>
     );
   }
 
   return (
     <ScrollArea className="flex-1 min-h-0">
-      <div className="divide-y divide-border/40">
+      <div className="divide-y divide-border">
         {agenda.map(({ date, ds, events, blocks }) => {
           const isToday = isSameDay(date, new Date());
           return (
@@ -56,41 +56,40 @@ export function AgendaView() {
               <button
                 onClick={() => { setCurrentDate(date); setView("day"); }}
                 className={cn(
-                  "w-24 shrink-0 flex flex-col items-center justify-start pt-4 pb-3 gap-0.5 text-left hover:bg-accent/20 transition-colors cursor-pointer",
-                  isToday && "border-l-2 border-l-blue-500"
+                  "w-24 shrink-0 flex flex-col items-start justify-start py-6 pl-1 gap-1 text-left transition-colors cursor-pointer hover:text-brand sm:w-32",
                 )}
               >
                 <span className={cn(
-                  "text-[9px] uppercase tracking-wider font-medium",
-                  isToday ? "text-blue-500" : "text-muted-foreground"
+                  "text-sm",
+                  isToday ? "text-brand" : "text-muted-foreground"
                 )}>
                   {isToday ? "Today" : format(date, "EEE")}
                 </span>
                 <span className={cn(
-                  "text-xl font-semibold leading-none",
-                  isToday ? "text-blue-500" : "text-foreground"
+                  "font-display text-2xl leading-8",
+                  isToday ? "text-brand" : "text-foreground"
                 )}>
                   {format(date, "d")}
                 </span>
-                <span className="text-[9px] text-muted-foreground/50 uppercase tracking-wider">
+                <span className="text-xs text-muted-foreground">
                   {format(date, "MMM")}
                 </span>
               </button>
 
               {/* Events column */}
-              <div className="flex-1 py-2 pr-3 space-y-1.5 min-w-0">
+              <div className="flex-1 py-4 space-y-1 min-w-0">
                 {blocks.map((block) => (
                   <div
                     key={`blk-${block.id}`}
-                    className="flex items-start gap-3 px-3 py-2 rounded-md bg-red-500/10 border border-red-500/20"
+                    className="flex items-start gap-3.5 px-3 py-3"
                   >
-                    <div className="size-2 rounded-full bg-red-500 shrink-0 mt-1" />
+                    <div className="size-2 rounded-full bg-destructive shrink-0 mt-1.5" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-red-400 truncate">{block.title}</p>
+                      <p className="text-sm text-destructive truncate">{block.title}</p>
                       {block.isFullDay ? (
-                        <p className="text-[10px] text-muted-foreground">All day</p>
+                        <p className="text-sm text-muted-foreground">All day</p>
                       ) : block.time ? (
-                        <p className="text-[10px] text-muted-foreground">{block.time}</p>
+                        <p className="text-sm text-muted-foreground">{block.time}</p>
                       ) : null}
                     </div>
                   </div>
@@ -102,26 +101,25 @@ export function AgendaView() {
                       key={event.id}
                       onClick={() => onEventClick?.(event)}
                       className={cn(
-                        "w-full flex items-start gap-3 px-3 py-2 rounded-md border text-left transition-colors hover:brightness-110",
-                        s.bg, s.border
+                        "w-full flex items-start gap-3.5 px-3 py-3 rounded-lg text-left transition-colors hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45",
                       )}
                     >
-                      <div className={cn("size-2 rounded-full shrink-0 mt-1", s.dot)} />
+                      <div className={cn("size-2 rounded-full shrink-0 mt-1.5", s.dot)} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-foreground truncate">{event.title}</p>
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-medium text-foreground truncate">{event.title}</p>
+                        <div className="flex items-center mt-0.5 gap-3 flex-wrap">
                           {event.time && (
-                            <span className="text-[10px] text-muted-foreground">{event.time}</span>
+                            <span className="text-sm text-muted-foreground">{event.time}</span>
                           )}
                           {event.duration && (
-                            <span className="text-[10px] text-muted-foreground/60">
+                            <span className="text-sm text-muted-foreground">
                               {event.duration >= 60
                                 ? `${Math.floor(event.duration / 60)}h${event.duration % 60 ? ` ${event.duration % 60}m` : ""}`
                                 : `${event.duration}m`}
                             </span>
                           )}
                           {event.subtitle && (
-                            <span className="text-[10px] text-muted-foreground/70 truncate">{event.subtitle}</span>
+                            <span className="text-sm text-muted-foreground truncate">{event.subtitle}</span>
                           )}
                         </div>
                       </div>

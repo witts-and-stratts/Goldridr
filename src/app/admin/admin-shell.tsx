@@ -7,7 +7,6 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Separator } from "@/components/admin-ui/separator";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,6 +21,7 @@ import { AdminPwa } from "@/components/admin-pwa";
 import { useAdmin } from "./context";
 
 function label( s: string ) {
+  if ( s === "notifications" ) return "Inbox";
   return s.charAt( 0 ).toUpperCase() + s.slice( 1 );
 }
 
@@ -53,9 +53,8 @@ export function AdminShell( { children }: { children: React.ReactNode } ) {
       <SidebarProvider>
         <AdminSidebar />
         <SidebarInset>
-          <header className="admin-topbar flex h-12 shrink-0 items-center gap-2 border-b px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
+          <header className="admin-topbar flex h-16 shrink-0 items-center gap-3 px-5 md:px-6">
+            <SidebarTrigger className="-ml-1.5 text-muted-foreground" />
             <Breadcrumb className="min-w-0 flex-1 overflow-hidden">
               <BreadcrumbList className="flex-nowrap overflow-hidden">
                 <BreadcrumbItem>

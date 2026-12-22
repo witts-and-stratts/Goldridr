@@ -1,0 +1,26 @@
+.reports > :global(.ds-section) > :global(.ds-section-header) {
+  margin-bottom: 28px;
+}
+
+.reports > :global(.ds-section) > :global(.ds-section-header) :global(.ds-section-title) {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+}
+
+.reports > :global(.ds-section) + :global(.ds-section) {
+  margin-top: 72px;
+}
+
+.softPanel {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.softPanel > header {
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}

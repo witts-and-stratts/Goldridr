@@ -1,4 +1,5 @@
 import { first } from "@/lib/pocketbase/core";
+import { normalizeCustomerNotificationSettings, type CustomerNotificationSettings } from "@/lib/customer-notification-events";
 import { getPocketBaseClient } from "@/lib/pocketbase/client";
 import { pocketBaseCollections } from "@/lib/pocketbase/collections";
 import { decryptPaymentCredential, encryptPaymentCredential } from "@/lib/payments/credential-crypto";
@@ -118,6 +119,15 @@ export async function getAirportTimingOffsets(): Promise<{ pickupOffsetMinutes: 
   };
 }
 
+export async function getCustomerNotificationSettings(): Promise<CustomerNotificationSettings> {
+  const raw = await readTextSetting( "customerNotifications", "", "" );
+  try {
+    return normalizeCustomerNotificationSettings( raw ? JSON.parse( raw ) : {} );
+  } catch {
+    return normalizeCustomerNotificationSettings( {} );
+  }
+}
+
 export async function getTwilioFromNumber(): Promise<string> {
   return await readTextSetting( "twilioFromNumber", "TWILIO_FROM_NUMBER", DEFAULT_TWILIO_FROM_NUMBER );
 }
@@ -197,6 +207,7 @@ export async function getAdminSettings() {
     bookingBufferMinutes: await readNumberSetting( "bookingBufferMinutes", "", 30 ),
     airportPickupOffsetMinutes: airportOffsets.pickupOffsetMinutes,
     airportDropoffOffsetMinutes: airportOffsets.dropoffOffsetMinutes,
+    customerNotifications: await getCustomerNotificationSettings(),
     notificationTimezone: await getNotificationTimeZone(),
     appUrl: await getAppUrl(),
     emailFromName: await getEmailFromName(),
@@ -217,6 +228,7 @@ export async function saveAdminSettings( settings: {
   bookingBufferMinutes: number;
   airportPickupOffsetMinutes?: number;
   airportDropoffOffsetMinutes?: number;
+  customerNotifications?: unknown;
   notificationTimezone: string;
   appUrl: string;
   emailFromName: string;
@@ -241,6 +253,7 @@ export async function saveAdminSettings( settings: {
   await writeSetting( "bookingBufferMinutes", settings.bookingBufferMinutes );
   await writeSetting( "airportPickupOffsetMinutes", settings.airportPickupOffsetMinutes );
   await writeSetting( "airportDropoffOffsetMinutes", settings.airportDropoffOffsetMinutes );
+  if ( settings.customerNotifications ) await writeSetting( "customerNotifications", JSON.stringify( normalizeCustomerNotificationSettings( settings.customerNotifications ) ) );
   await writeSetting( "notificationTimezone", settings.notificationTimezone );
   await writeSetting( "appUrl", settings.appUrl );
   await writeSetting( "emailFromName", settings.emailFromName );

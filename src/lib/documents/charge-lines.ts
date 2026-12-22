@@ -2,7 +2,7 @@ import type { BookingRecord, PaymentRecord } from "@/lib/pocketbase/repository";
 import { bookingCharges, isLegActive, legLabel, rideView } from "@/lib/booking-legs";
 import { formatInvoiceDate } from "@/lib/documents/date";
 
-export type DocumentLine = { text: string; emphasis?: boolean; amount?: string; detail?: string };
+export type DocumentLine = { text: string; emphasis?: boolean; amount?: string; detail?: string; quantity?: string };
 export type RefundSource = Pick<PaymentRecord, "refundedCents" | "refunds">;
 
 export const money = (cents: number, currency: string) => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
@@ -40,15 +40,17 @@ export function chargeLines(booking: BookingRecord, currency: string, refunds?: 
     const label = roundTrip ? `${legLabel(item.leg)} leg${cancelled}` : `${booking.tripType.replaceAll("_", " ")} service`;
     return { text: label, detail: [when, tripRoute(ride.tripDetails)].filter(Boolean).join(" · "), amount: money(item.listCents, currency) };
   });
-  if (charges.roundTripDiscountCents || charges.codeDiscountCents || charges.adjustmentCents) lines.push({ text: "Subtotal", amount: money(charges.subtotalCents, currency) });
+  const discounted = charges.roundTripDiscountCents || charges.codeDiscountCents || charges.manualDiscountCents || charges.adjustmentCents;
+  if (discounted) lines.push({ text: "Subtotal", amount: money(charges.subtotalCents, currency) });
   if (charges.roundTripDiscountCents) lines.push({ text: `Round trip discount${charges.roundTripDiscountPercent ? ` (${charges.roundTripDiscountPercent}%)` : ""}`, amount: credit(charges.roundTripDiscountCents, currency) });
   if (charges.codeDiscountCents) {
     const code = (() => { try { return String(JSON.parse(booking.tripDetails || "{}").discountCode || ""); } catch { return ""; } })();
     lines.push({ text: code ? `Discount code ${code}` : "Discount code", amount: credit(charges.codeDiscountCents, currency) });
   }
+  if (charges.manualDiscountCents) lines.push({ text: `Discount${charges.manualDiscountPercent ? ` (${charges.manualDiscountPercent}%)` : ""}`, amount: credit(charges.manualDiscountCents, currency) });
   if (charges.adjustmentCents) lines.push({ text: "Price adjustment", amount: charges.adjustmentCents < 0 ? credit(-charges.adjustmentCents, currency) : money(charges.adjustmentCents, currency) });
   lines.push({ text: "Total", amount: money(charges.totalCents, currency), emphasis: true });
-  if (roundTrip && (charges.roundTripDiscountCents || charges.codeDiscountCents || charges.adjustmentCents)) {
+  if (roundTrip && discounted) {
     lines.push({ text: `Charged per leg: ${charges.legs.map(item => `${legLabel(item.leg).toLowerCase()} ${money(item.chargedCents, currency)}`).join(", ")}`, detail: "Discounts are shared between the legs in proportion to their prices." });
   }
   for (const refund of refunds?.refunds ?? []) {

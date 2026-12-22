@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Camera, CameraOff, QrCode, Keyboard, Phone } from "lucide-react";
+import { Camera, CameraOff, QrCode, Keyboard, } from "lucide-react";
 import { Button } from "@/components/admin-ui/button";
+import { Page, PageHeader } from "@/components/admin-ui/page";
 import { Input } from "@/components/admin-ui/input";
 import { cn } from "@/lib/utils";
 import { useQrScanner } from "./hooks/use-qr-scanner";
@@ -25,20 +26,15 @@ export default function ScanPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-6">
-      <header>
-        <h1 className="text-xl font-semibold tracking-tight">Scan QR Code</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Point the camera at a rider&apos;s booking QR code to look up their ride.
-        </p>
-      </header>
+    <Page>
+      <PageHeader title="Scan a booking" description="Point the camera at a rider's QR code to look up their ride." />
 
       {state === "found" && ride ? (
-        <RideResult ride={ride} onReset={handleReset} />
+        <div className="max-w-3xl"><RideResult ride={ride} onReset={handleReset} /></div>
       ) : (
-        <div className="space-y-4">
+        <div className="max-w-3xl space-y-6">
           {/* Camera viewport */}
-          <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-border">
+          <div className="relative w-full aspect-video overflow-hidden rounded-xl border border-border bg-black/50">
             <video
               ref={videoRef}
               className={cn("w-full h-full object-cover", state !== "scanning" && "hidden")}
@@ -49,12 +45,14 @@ export default function ScanPage() {
 
             {/* Idle / error state */}
             {(state === "idle" || state === "error") && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/60">
-                {state === "error"
-                  ? <CameraOff className="size-10 opacity-50" />
-                  : <Camera className="size-10 opacity-50" />
-                }
-                <p className="text-sm text-center px-6 text-white/50">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+                <span className="flex size-16 items-center justify-center rounded-full bg-accent">
+                  {state === "error"
+                    ? <CameraOff className="size-7 opacity-70" />
+                    : <Camera className="size-7 opacity-70" />
+                  }
+                </span>
+                <p className="px-6 text-center text-sm">
                   {state === "error" ? errorMsg : "Camera preview will appear here"}
                 </p>
               </div>
@@ -87,23 +85,21 @@ export default function ScanPage() {
           {/* Actions */}
           <div className="flex gap-2 flex-wrap">
             {state === "scanning" ? (
-              <Button variant="outline" onClick={handleReset} className="gap-1.5">
+              <Button variant="outline" onClick={handleReset}>
                 <CameraOff className="size-4" />
                 Stop camera
               </Button>
             ) : (
-              <Button onClick={startCamera} disabled={state === "loading"} className="gap-1.5">
+              <Button onClick={startCamera} disabled={state === "loading"}>
                 <Camera className="size-4" />
                 {state === "error" ? "Try again" : "Start camera"}
               </Button>
             )}
             <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 ml-auto"
+              variant="outline"
               onClick={() => setShowManual(v => !v)}
             >
-              <Keyboard className="size-3.5" />
+              <Keyboard />
               {showManual ? "Hide manual entry" : "Enter reference manually"}
             </Button>
           </div>
@@ -115,7 +111,7 @@ export default function ScanPage() {
                 value={manualRef}
                 onChange={e => setManualRef(e.target.value.toUpperCase())}
                 placeholder="e.g. ABC-1234"
-                className="font-mono uppercase"
+                className="uppercase"
                 maxLength={32}
               />
               <Button type="submit" disabled={state === "loading" || !manualRef.trim()}>
@@ -124,20 +120,9 @@ export default function ScanPage() {
             </form>
           )}
 
-          {state === "error" && errorMsg && (
-            <p className="text-sm text-destructive flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-destructive inline-block" />
-              {errorMsg}
-            </p>
-          )}
-
-          {/* Hint row */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Phone className="size-3 shrink-0" />
-            <span>Requires HTTPS or localhost. Allow camera permission when prompted.</span>
-          </div>
+          <p className="text-xs text-muted-foreground">Needs HTTPS or localhost. Allow camera access when your browser asks.</p>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

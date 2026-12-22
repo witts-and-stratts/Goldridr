@@ -19,6 +19,8 @@ type Checkout = {
   destination: string;
   distance: string | number;
   driveTime: string;
+  returnTrip: { date: string; time: string; pickup: string; destination: string; flightNumber: string } | null;
+  fareLines?: Array<{ label: string; cents: number; credit?: boolean }>;
   subtotalCents: number;
   discountCents: number;
   totalCents: number;
@@ -219,13 +221,23 @@ export function CheckoutClient( { token }: { token: string } ) {
             </div>
             <dl className="mt-10 divide-y divide-white/10 border-y border-white/10">
               <TripLine label="Booking" value={ checkout.reference } />
-              <TripLine label="Pickup" value={ `${ checkout.date } · ${ checkout.time }` } />
+              <TripLine label={ checkout.returnTrip ? "Outbound" : "Pickup" } value={ `${ checkout.date } · ${ checkout.time }` } />
               <TripLine label="From" value={ checkout.pickup } />
               { checkout.destination ? <TripLine label="To" value={ checkout.destination } /> : null }
+              { checkout.returnTrip ? <>
+                <TripLine label="Return" value={ `${ checkout.returnTrip.date } · ${ checkout.returnTrip.time }` } />
+                <TripLine label="From" value={ checkout.returnTrip.pickup } />
+                { checkout.returnTrip.destination ? <TripLine label="To" value={ checkout.returnTrip.destination } /> : null }
+                { checkout.returnTrip.flightNumber ? <TripLine label="Flight" value={ checkout.returnTrip.flightNumber } /> : null }
+              </> : null }
             </dl>
             <div className="mt-8 space-y-3">
-              <div className="flex justify-between text-sm text-white/55"><span>Fare</span><span>{ money( checkout.subtotalCents, checkout.currency ) }</span></div>
-              { checkout.discountCents > 0 ? <div className="flex justify-between text-sm text-white/55"><span>Discount</span><span>−{ money( checkout.discountCents, checkout.currency ) }</span></div> : null }
+              { checkout.fareLines?.length
+                ? checkout.fareLines.map( line => <div key={ line.label } className="flex justify-between text-sm text-white/55"><span>{ line.label }</span><span>{ line.credit ? "−" : "" }{ money( line.cents, checkout.currency ) }</span></div> )
+                : <>
+                  <div className="flex justify-between text-sm text-white/55"><span>Fare</span><span>{ money( checkout.subtotalCents, checkout.currency ) }</span></div>
+                  { checkout.discountCents > 0 ? <div className="flex justify-between text-sm text-white/55"><span>Discount</span><span>−{ money( checkout.discountCents, checkout.currency ) }</span></div> : null }
+                </> }
               <div className="flex justify-between border-t border-white/10 pt-4 text-xl"><span>Total due</span><strong className="font-medium text-[#C29E66]">{ money( checkout.totalCents, checkout.currency ) }</strong></div>
             </div>
           </aside>

@@ -5,7 +5,10 @@ export interface Preference {
   sms: number;
 }
 
+import type { CustomerNotificationSettings } from "@/lib/customer-notification-events";
+
 export interface AdminSettingsState {
+  customerNotifications: CustomerNotificationSettings;
   bookingBufferMinutes: string;
   airportPickupOffsetMinutes: string;
   airportDropoffOffsetMinutes: string;

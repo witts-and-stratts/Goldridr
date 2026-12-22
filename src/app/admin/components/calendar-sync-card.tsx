@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { CalendarIcon, Check, Copy, Globe, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin-ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin-ui/card";
-import { Separator } from "@/components/admin-ui/separator";
+import { Section } from "@/components/admin-ui/page";
 
 function getCalLinks( token: string ) {
   if ( typeof window === "undefined" ) return { google: "", raw: "" };
@@ -78,44 +77,34 @@ export function CalendarSyncCard() {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center gap-2">
-          <CalendarIcon className="size-4 text-muted-foreground" />
-          <CardTitle className="text-base">Calendar Sync Feed</CardTitle>
-        </div>
-        <CardDescription>
-          {links
-            ? "Subscribe to get all bookings in Google Calendar or Apple Calendar. Keep the generated link private."
-            : hasActiveFeed
-              ? "The active feed link is hidden. Replacing or revoking it stops existing subscriptions."
-              : "Create a private link to subscribe in Google Calendar or Apple Calendar."}
-        </CardDescription>
-      </CardHeader>
-      <Separator />
-      <CardContent className="pt-4">
-        <div className="flex flex-wrap gap-2">
+    <Section
+      title="Calendar sync"
+      description={links
+        ? "Subscribe to get all bookings in Google Calendar or Apple Calendar. Keep the generated link private."
+        : hasActiveFeed
+          ? "The active feed link is hidden. Replacing or revoking it stops existing subscriptions."
+          : "Create a private link to subscribe in Google Calendar or Apple Calendar."}
+      actions={<>
           {links ? <>
             <Button variant="outline" size="sm" asChild>
-              <a href={links.apple}><Smartphone className="size-3.5" /> Apple Calendar</a>
+              <a href={links.apple}><Smartphone /> Apple Calendar</a>
             </Button>
             <Button variant="outline" size="sm" asChild>
               <a href={links.google} target="_blank" rel="noopener noreferrer">
-                <Globe className="size-3.5" /> Google Calendar
+                <Globe /> Google Calendar
               </a>
             </Button>
             <Button variant="outline" size="sm" onClick={copyFeed}>
-              {copied ? <Check className="size-3.5 text-green-500" /> : <Copy className="size-3.5" />}
-              Copy Feed URL
+              {copied ? <Check className="text-success" /> : <Copy />}
+              Copy feed URL
             </Button>
           </> : <Button variant="outline" size="sm" onClick={createFeed} disabled={isLoading || isMutating}>
-            <CalendarIcon className="size-3.5" /> {hasActiveFeed ? "Replace Feed Link" : "Create Feed Link"}
+            <CalendarIcon /> {hasActiveFeed ? "Replace link" : "Create link"}
           </Button>}
           {hasActiveFeed && <Button variant="outline" size="sm" onClick={revokeFeed} disabled={isMutating}>
-            Revoke Feed
+            Revoke
           </Button>}
-        </div>
-      </CardContent>
-    </Card>
+      </>}
+    />
   );
 }

@@ -1,5 +1,6 @@
 import { formatBookingStatus } from "@/lib/booking-status-label";
 import {
+  buildTemplateContext,
   formatBookingDate,
   formatBookingTime,
   formatCurrency,
@@ -15,11 +16,17 @@ import { bookingDeletedContent } from "./booking-deleted";
 import { bookingReminderContent } from "./booking-reminder";
 import { bookingStatusConfirmedContent } from "./booking-status-confirmed";
 import { bookingStatusUpdatedContent } from "./booking-status-updated";
+import { bookingStatusCancelledContent } from "./booking-status-cancelled";
+import { bookingStatusExpiredContent } from "./booking-status-expired";
+import { paymentReceiptContent } from "./payment-receipt";
+import { paymentFailedContent } from "./payment-failed";
+import { paymentRefundContent } from "./payment-refund";
 import { chauffeurAssignmentContent } from "./chauffeur-assignment";
 import { chauffeurReminderContent } from "./chauffeur-reminder";
 import { chauffeurUnassignedContent } from "./chauffeur-unassigned";
 import { defaultContent } from "./default";
 import { deliveryFailureContent } from "./delivery-failure";
+import { invoiceContent } from "./invoice";
 
 export interface BookingSummary {
   reference: string;
@@ -34,7 +41,11 @@ export interface BookingSummary {
   terminal?: string;
   duration?: string;
   estimate?: string;
+  estimateLabel?: string;
   notes?: string;
+  /** Set when the email is about a single leg of a round trip. */
+  leg?: string;
+  returnTrip?: { date: string; time: string; pickup: string; dropoff: string; flightNumber: string; statusLabel: string };
 }
 
 export interface EmailLayout {
@@ -46,6 +57,9 @@ export interface EmailLayout {
 
 export const RIDER_TRIP_EMAIL_TEMPLATES = new Set( [
   "booking_created",
+  "payment_receipt",
+  "payment_failed",
+  "payment_refund",
   "booking_status",
   "booking_reminder",
   "booking_assignment",
@@ -74,6 +88,9 @@ export function bookingContent(
   statusLabel: string
 ): BookingSummary {
   const tripDetails = tripDetailsOf( payload );
+  const context = buildTemplateContext( payload );
+  const roundTrip = Boolean( tripDetails.roundTrip ) || Boolean( context.returnTrip.date );
+  const estimate = formatCurrency( tripDetails.estimatedTotal ?? tripDetails.estimatedPrice );
   return {
     reference,
     statusLabel,
@@ -86,14 +103,50 @@ export function bookingContent(
     flightNumber: stringValue( tripDetails.flightNumber ),
     terminal: stringValue( tripDetails.terminal ),
     duration: tripDurationLabel( payload ),
-    estimate: formatCurrency( tripDetails.estimatedTotal ?? tripDetails.estimatedPrice ),
+    // A return-leg ride carries no price of its own; the round trip total sits on the outbound leg.
+    estimate,
+    estimateLabel: roundTrip ? "Round trip total" : "Estimated total",
     notes: stringValue( payload.notes ),
+    leg: context.trip.leg || undefined,
+    returnTrip: context.returnTrip.date ? {
+      date: context.returnTrip.date,
+      time: context.returnTrip.time,
+      pickup: context.returnTrip.pickup,
+      dropoff: context.returnTrip.dropoff,
+      flightNumber: context.returnTrip.flightNumber,
+      statusLabel: context.returnTrip.statusLabel,
+    } : undefined,
   };
 }
 
 export function isConfirmedStatus( status: string ): boolean {
   const normalized = status.toLowerCase();
   return normalized === "confirmed" || normalized === "accepted";
+}
+
+/** Which booking_status template variant a status uses, shared by email and SMS. */
+export function bookingStatusVariant( status: string ): "confirmed" | "cancelled" | "expired" | "updated" {
+  const normalized = status.toLowerCase();
+  if ( isConfirmedStatus( normalized ) ) return "confirmed";
+  if ( normalized === "cancelled" || normalized === "rejected" ) return "cancelled";
+  if ( normalized === "payment_expired" ) return "expired";
+  return "updated";
+}
+
+function paymentDetails( payload: Record<string, unknown>, kind: "receipt" | "refund" ): Array<[ string, string ]> {
+  const { payment } = buildTemplateContext( payload );
+  if ( kind === "refund" ) {
+    return [
+      [ "Refunded", payment.refundAmount ],
+      payment.refundLegs ? [ "Cancelled", payment.refundLegs ] : null,
+      payment.refundedTotal && payment.refundedTotal !== payment.refundAmount ? [ "Total refunded", payment.refundedTotal ] : null,
+    ].filter( ( row ): row is [ string, string ] => Boolean( row && row[ 1 ] ) );
+  }
+  return [
+    [ "Amount paid", payment.amount ],
+    [ "Method", payment.method ],
+    [ "Payment reference", payment.reference ],
+  ].filter( ( row ): row is [ string, string ] => Boolean( row[ 1 ] ) );
 }
 
 export function emailLayout(
@@ -105,7 +158,7 @@ export function emailLayout(
   const variant = emailVariant( templateId );
   const reference = stringValue( payload.bookingReference );
   const status = stringValue( payload.status ) ? formatBookingStatus( stringValue( payload.status ) ) : "";
-  const dateTime = payload.date && payload.time ? `${ stringValue( payload.date ) } at ${ stringValue( payload.time ) }` : "";
+  const dateTime = payload.date && payload.time ? `${ formatBookingDate( payload.date ) } at ${ formatBookingTime( payload.time ) }` : "";
   const layout: EmailLayout = { appUrl };
 
   switch ( key ) {
@@ -116,13 +169,35 @@ export function emailLayout(
       if ( pin ) layout.details = [ [ "Your pickup PIN", pin ] ];
       return layout;
     }
-    case "booking_status":
-      if ( variant === "confirmed" || ( !variant && isConfirmedStatus( stringValue( payload.status ) ) ) ) {
+    case "booking_status": {
+      const resolved = variant || bookingStatusVariant( stringValue( payload.status ) );
+      if ( resolved === "confirmed" ) {
         layout.booking = bookingContent( payload, reference, "Confirmed" );
+        return layout;
+      }
+      if ( resolved === "cancelled" ) {
+        layout.booking = bookingContent( payload, reference, "Cancelled" );
+        return layout;
+      }
+      if ( resolved === "expired" ) {
+        layout.ctaUrl = appUrl;
+        layout.booking = bookingContent( payload, reference, "Expired" );
         return layout;
       }
       layout.details = [ [ "Pickup", dateTime ] ];
       layout.booking = bookingContent( payload, reference, status || "Updated" );
+      return layout;
+    }
+    case "payment_receipt":
+      layout.details = paymentDetails( payload, "receipt" );
+      layout.booking = bookingContent( payload, reference, "Paid" );
+      return layout;
+    case "payment_failed":
+      layout.booking = bookingContent( payload, reference, "Awaiting payment" );
+      return layout;
+    case "payment_refund":
+      layout.details = paymentDetails( payload, "refund" );
+      layout.booking = bookingContent( payload, reference, status || "Refunded" );
       return layout;
     case "booking_assignment": {
       const assigned = variant === "assigned" || ( !variant && [ "assigned", "reassigned" ].includes( stringValue( payload.action ) ) );
@@ -148,6 +223,18 @@ export function emailLayout(
     case "delivery_failure":
       layout.ctaUrl = `${ appUrl }/admin/notifications`;
       return layout;
+    case "invoice": {
+      const { invoice } = buildTemplateContext( payload );
+      const settled = invoice.status === "paid" || invoice.status === "refunded";
+      layout.details = [
+        [ "Invoice", invoice.number ],
+        [ "Issued", invoice.issued ],
+        [ settled ? "Total" : "Amount due", invoice.amount ],
+        settled ? [ "Status", invoice.status.charAt( 0 ).toUpperCase() + invoice.status.slice( 1 ) ] : [ "Due", invoice.dueDate ],
+        [ "Booking", reference ],
+      ].filter( ( row ): row is [ string, string ] => Boolean( row[ 1 ] ) );
+      return layout;
+    }
     default:
       return layout;
   }
@@ -160,7 +247,16 @@ export function emailDefaultContent(
   const key = emailKey( templateId );
   const variant = emailVariant( templateId );
   if ( key === "booking_created" ) return bookingCreatedContent( payload );
-  if ( key === "booking_status" ) return variant === "confirmed" || ( !variant && isConfirmedStatus( stringValue( payload.status ) ) ) ? bookingStatusConfirmedContent( payload ) : bookingStatusUpdatedContent( payload );
+  if ( key === "booking_status" ) {
+    const resolved = variant || bookingStatusVariant( stringValue( payload.status ) );
+    if ( resolved === "confirmed" ) return bookingStatusConfirmedContent( payload );
+    if ( resolved === "cancelled" ) return bookingStatusCancelledContent( payload );
+    if ( resolved === "expired" ) return bookingStatusExpiredContent( payload );
+    return bookingStatusUpdatedContent( payload );
+  }
+  if ( key === "payment_receipt" ) return paymentReceiptContent( payload );
+  if ( key === "payment_failed" ) return paymentFailedContent( payload );
+  if ( key === "payment_refund" ) return paymentRefundContent( payload );
   if ( key === "booking_assignment" ) return variant === "assigned" || ( !variant && [ "assigned", "reassigned" ].includes( stringValue( payload.action ) ) ) ? bookingAssignmentAssignedContent( payload ) : bookingAssignmentUnassignedContent( payload );
   if ( key === "booking_deleted" ) return bookingDeletedContent( payload );
   if ( key === "booking_reminder" ) return bookingReminderContent( payload );
@@ -168,5 +264,6 @@ export function emailDefaultContent(
   if ( key === "chauffeur_unassigned" ) return chauffeurUnassignedContent( payload );
   if ( key === "chauffeur_reminder" ) return chauffeurReminderContent( payload );
   if ( key === "delivery_failure" ) return deliveryFailureContent( payload );
+  if ( key === "invoice" ) return invoiceContent( payload );
   return defaultContent( payload );
 }

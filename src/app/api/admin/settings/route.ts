@@ -15,6 +15,8 @@ const SettingsSchema = z.object( {
   bookingBufferMinutes: z.number().int().min( 0 ).max( 240 ),
   airportPickupOffsetMinutes: z.number().int().min( 0 ).max( 720 ).optional(),
   airportDropoffOffsetMinutes: z.number().int().min( 0 ).max( 720 ).optional(),
+  // Validated loosely here; unknown events and unsupported channels are dropped when saved.
+  customerNotifications: z.record( z.string(), z.object( { email: z.boolean().optional(), sms: z.boolean().optional() } ) ).optional(),
   notificationTimezone: z.string().trim().min( 1 ),
   appUrl: z.string().trim().min( 1 ).refine( value => {
     try {

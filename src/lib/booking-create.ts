@@ -114,7 +114,6 @@ export async function createBookingRequest( req: Request, input: BookingRequestI
     ? ( tripDetails.hours || 1 ) * 60
     : quote.durationMinutes || input.duration || 60;
   const durationMinutes = pricing?.durationMinutes ?? autoDurationMinutes;
-  const subtotalCents = pricing?.totalCents ?? quote.subtotalCents;
   const assignedChauffeur = await findAvailableChauffeur( input.date, input.time, durationMinutes );
 
   if ( !assignedChauffeur ) {
@@ -129,12 +128,16 @@ export async function createBookingRequest( req: Request, input: BookingRequestI
   if ( returnTrip?.status === "clash" ) return returnTrip;
   const returnLeg = returnTrip?.status === "planned" ? returnTrip : null;
 
-  // An admin price override is the full amount charged, so it already covers both legs.
-  const combinedCents = returnLeg && pricing?.totalCents === undefined ? subtotalCents + returnLeg.subtotalCents : subtotalCents;
-  const roundTripDiscountCents = returnLeg && pricing?.totalCents === undefined
+  // An admin price is the price before discounts for the whole booking, both legs of a round trip included.
+  const listCents = quote.subtotalCents + ( returnLeg?.subtotalCents ?? 0 );
+  const combinedCents = pricing?.totalCents ?? listCents;
+  // An admin discount replaces the automatic round trip discount.
+  const manualDiscountCents = pricing?.discountCents !== undefined ? Math.min( combinedCents, pricing.discountCents ) : undefined;
+  const roundTripDiscountCents = returnLeg && manualDiscountCents === undefined
     ? Math.round( combinedCents * returnLeg.discountPercent / 100 )
     : 0;
-  const chargedCents = combinedCents - roundTripDiscountCents;
+  const chargedCents = combinedCents - roundTripDiscountCents - ( manualDiscountCents ?? 0 );
+  const outboundListCents = returnLeg && listCents > 0 ? Math.round( combinedCents * quote.subtotalCents / listCents ) : combinedCents;
 
   const bookingReference = generateBookingReference();
   const token = paymentToken();
@@ -161,16 +164,17 @@ export async function createBookingRequest( req: Request, input: BookingRequestI
       estimatedDuration: pricing?.durationMinutes !== undefined ? minutesToText( durationMinutes ) : quote.durationText,
       estimatedDurationMinutes: durationMinutes,
       pricePerMile: pricing?.pricePerMile ?? quote.pricePerMile,
+      ...( manualDiscountCents ? { manualDiscount: { cents: manualDiscountCents, percent: pricing?.discountPercent ?? 0 } } : {} ),
       ...( returnLeg ? {
         roundTrip: {
           leg: "outbound",
           pairedReference: rideReference( bookingReference, "return" ),
           returnDate: returnLeg.date,
           returnTime: returnLeg.time,
-          // Leg prices before discounts; an admin override replaces the combined total.
-          outboundCents: pricing?.totalCents === undefined ? subtotalCents : quote.subtotalCents,
-          returnCents: returnLeg.subtotalCents,
-          discountPercent: pricing?.totalCents === undefined ? returnLeg.discountPercent : 0,
+          // Leg prices before discounts, scaled so they add up to an admin price.
+          outboundCents: outboundListCents,
+          returnCents: combinedCents - outboundListCents,
+          discountPercent: roundTripDiscountCents ? returnLeg.discountPercent : 0,
           discountCents: roundTripDiscountCents,
         },
       } : {} ),

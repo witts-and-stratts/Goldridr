@@ -1,13 +1,17 @@
 "use client";
+import { ridePrice } from "@/lib/ride-price";
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/admin-ui/button";
+import { ConfirmDialog } from "@/components/admin-ui/confirm-dialog";
+import { Page, PageHeader } from "@/components/admin-ui/page";
 import { useAdmin } from "./context";
 import type { DashboardBooking } from "./types";
 import { StatsCards } from "./components/stats-cards";
+import { DashboardCharts } from "./components/dashboard-charts";
 import { RecentBookingsTable } from "./components/recent-bookings-table";
 import { CalendarSyncCard } from "./components/calendar-sync-card";
 import { BookingDetailDialog } from "@/components/booking/BookingDetailDialog";
@@ -19,6 +23,7 @@ export default function DashboardPage() {
   const queryClient = useQueryClient();
   const [selectedBooking, setSelectedBooking] = useState<BookingDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   const { data: bookingsData, isPending: loading, refetch } = useQuery( {
     queryKey: qk.bookings(),
@@ -70,20 +75,20 @@ export default function DashboardPage() {
     }
   };
 
-  const handleDelete = async ( reference: string ) => {
-    if ( !confirm( `Delete booking ${ reference }?` ) ) return false;
-    try {
-      const response = await fetch( `/api/admin/bookings?reference=${ encodeURIComponent( reference ) }`, { method: "DELETE" } );
-      const data = await response.json();
-      if ( !data.success ) throw new Error( data.error );
-      setSelectedBooking( null );
-      await queryClient.invalidateQueries( { queryKey: qk.bookings() } );
-      toast.success( "Booking deleted" );
-      return true;
-    } catch ( error ) {
-      toast.error( error instanceof Error ? error.message : "Unable to delete booking" );
-      return false;
-    }
+  const requestDelete = ( reference: string ) => {
+    setPendingDelete( reference );
+    return false;
+  };
+
+  const confirmDelete = async () => {
+    if ( !pendingDelete ) return;
+    const response = await fetch( `/api/admin/bookings?reference=${ encodeURIComponent( pendingDelete ) }`, { method: "DELETE" } );
+    const data = await response.json();
+    if ( !data.success ) throw new Error( data.error || "Unable to delete booking" );
+    setSelectedBooking( null );
+    setDetailOpen( false );
+    await queryClient.invalidateQueries( { queryKey: qk.bookings() } );
+    toast.success( "Booking deleted" );
   };
 
   const active = bookings.filter((b) =>
@@ -96,7 +101,7 @@ export default function DashboardPage() {
     confirmed: active.filter((b) => b.status === "confirmed" || b.status === "accepted").length,
     revenue: active.reduce((sum, b) => {
       if (b.status === "cancelled" || b.status === "rejected") return sum;
-      return sum + (b.tripDetails?.estimatedTotal || b.tripDetails?.estimatedPrice || 0);
+      return sum + ridePrice(b);
     }, 0),
   };
 
@@ -105,25 +110,26 @@ export default function DashboardPage() {
     .slice(0, 6);
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={loading}>
-          {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-          Refresh
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Dashboard"
+        description={new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+        actions={
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh" title="Refresh" onClick={() => void refetch()} disabled={loading}>
+            {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          </Button>
+        }
+      />
 
       <StatsCards stats={stats} loading={loading} />
+      <DashboardCharts bookings={active} loading={loading} isAdmin={currentRole.type === "admin"} />
       <RecentBookingsTable
         bookings={recent}
         loading={loading}
         onSelect={(b) => { setSelectedBooking(b as BookingDetail); setDetailOpen(true); }}
+        onStatusChange={handleStatusChange}
+        onDelete={requestDelete}
+        isAdmin={currentRole.type === "admin"}
       />
       <CalendarSyncCard />
 
@@ -135,8 +141,20 @@ export default function DashboardPage() {
         role={currentRole.type === "admin" ? "admin" : "chauffeur"}
         onStatusChange={handleStatusChange}
         onChauffeurChange={handleChauffeurChange}
-        onDelete={handleDelete}
+        onDelete={requestDelete}
       />
-    </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        title="Delete booking?"
+        description={<>
+          Delete booking <span className="font-mono text-foreground">{pendingDelete}</span>? This removes the booking record and cannot be undone.
+        </>}
+        confirmLabel="Delete booking"
+        pendingLabel="Deleting…"
+        onConfirm={confirmDelete}
+      />
+    </Page>
   );
 }

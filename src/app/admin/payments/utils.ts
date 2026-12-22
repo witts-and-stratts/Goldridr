@@ -6,6 +6,11 @@ export function isRefundable(payment: Pick<Payment, "status" | "amountCents" | "
   return (payment.status === "paid" || payment.status === "partially_refunded") && (payment.refundedCents || 0) < payment.amountCents;
 }
 
+/** Completed payments have a receipt to email; must match RECEIPT_STATUSES on the server. */
+export function hasReceipt(payment: Pick<Payment, "status">): boolean {
+  return payment.status === "paid" || payment.status === "partially_refunded" || payment.status === "refunded";
+}
+
 export function formatMoney(cents: number, currency = "USD") {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
 }

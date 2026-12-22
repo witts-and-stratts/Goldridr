@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
   outputFileTracingIncludes: {
-    "/*": [ "./src/templates/sms/**/*.txt" ],
+    "/*": [ "./src/templates/sms/**/*.txt", "./src/app/fonts/*.ttf", "./src/app/fonts/*.otf", "./public/assets/images/pdf-brand-logo.png" ],
   },
   deploymentId: process.env.DEPLOYMENT_VERSION,
   turbopack: {

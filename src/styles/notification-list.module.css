@@ -2,35 +2,35 @@
 @reference "./globals.css";
 
 .reminderRow {
-  @apply flex w-full gap-3 border-b px-4 py-3 text-left hover:bg-muted/40;
+  @apply flex w-full gap-3.5 rounded-lg px-3 py-4 text-left transition-colors hover:bg-accent/60;
 }
 
 .failureRow {
-  @apply block w-full border-b px-4 py-4 text-left hover:bg-muted/40;
+  @apply block w-full rounded-lg px-3 py-4 text-left transition-colors hover:bg-accent/60;
 }
 
 .rowActive {
-  @apply bg-muted/60;
+  @apply bg-accent;
 }
 
 .notificationRow {
-  @apply relative flex w-full cursor-pointer gap-3 border-b px-4 py-3 text-left select-none outline-none hover:bg-muted/40 focus-visible:bg-muted/40;
+  @apply relative flex w-full cursor-pointer gap-3.5 rounded-lg px-3 py-4 text-left transition-colors hover:bg-accent/60 select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45;
 }
 
 .notificationRowActive {
-  @apply bg-muted/60;
+  @apply bg-accent;
 }
 
 .notificationRowSelected {
-  @apply bg-primary/5;
+  @apply bg-accent;
 }
 
 .unreadDot {
-  @apply mt-1.5 size-2 shrink-0 rounded-full bg-primary;
+  @apply mt-2 size-2 shrink-0 rounded-full bg-brand;
 }
 
 .readDot {
-  @apply mt-1.5 size-2 shrink-0 rounded-full bg-border;
+  @apply mt-2 size-2 shrink-0 rounded-full bg-transparent;
 }
 
 .rowBody {
@@ -46,19 +46,19 @@
 }
 
 .rowTitleUnread {
-  @apply font-semibold;
+  @apply font-medium;
 }
 
 .rowTime {
-  @apply shrink-0 text-[11px] text-muted-foreground;
+  @apply shrink-0 text-xs text-muted-foreground tabular-nums;
 }
 
 .rowPreview {
-  @apply mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground;
+  @apply mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground;
 }
 
 .rowMeta {
-  @apply mt-1.5 block text-[11px] capitalize text-muted-foreground;
+  @apply mt-1.5 block text-xs text-muted-foreground first-letter:uppercase;
 }
 
 .rowIcon {
@@ -70,21 +70,31 @@
 }
 
 .failureLayout {
-  @apply flex items-start gap-3;
+  @apply flex items-start gap-3.5;
 }
 
 .failureError {
-  @apply mt-2 text-xs leading-5 text-muted-foreground;
+  @apply mt-1.5 text-sm leading-6 text-muted-foreground;
 }
 
 .menuButton {
-  @apply absolute right-2 top-2 size-6 opacity-0 transition-opacity group-hover:opacity-100 data-[state=open]:opacity-100;
+  @apply absolute right-2 top-2 size-8 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 data-open:opacity-100;
 }
 
 .menuLabel {
-  @apply px-2 py-1.5 text-[11px] font-medium text-muted-foreground;
+  @apply px-3 py-2 text-xs text-muted-foreground;
 }
 
 .destructiveItem {
   @apply text-destructive focus:text-destructive;
+}
+
+/* Hairline between consecutive rows, inset to the row padding and hidden next to a highlighted row. */
+:is(.notificationRow, .failureRow, .reminderRow) + :is(.notificationRow, .failureRow, .reminderRow) {
+  @apply relative before:pointer-events-none before:absolute before:inset-x-3 before:-top-px before:h-px before:bg-border;
+}
+
+:is(.notificationRowActive, .notificationRowSelected, .rowActive, :hover)::before,
+:is(.notificationRowActive, .notificationRowSelected, .rowActive, :hover) + *::before {
+  @apply opacity-0;
 }

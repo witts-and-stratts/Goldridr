@@ -6,9 +6,9 @@ export const TIMELINE_START_HOUR = 0;
 export const TIMELINE_END_HOUR = 24;
 export const TOTAL_HOURS = TIMELINE_END_HOUR - TIMELINE_START_HOUR;
 /** px height of one hour row */
-export const HOUR_HEIGHT_PX = 64;
+export const HOUR_HEIGHT_PX = 76;
 /** px height of the full 24-hour timeline */
-export const TIMELINE_HEIGHT_PX = TOTAL_HOURS * HOUR_HEIGHT_PX; // 1536
+export const TIMELINE_HEIGHT_PX = TOTAL_HOURS * HOUR_HEIGHT_PX;
 
 // ── Position helpers ──────────────────────────────────────────────────────────
 export interface TimelinePos {
@@ -123,18 +123,17 @@ export function getBlockoutsForDate(
 // ── Event colour styles ───────────────────────────────────────────────────────
 interface EventStyles {
   bg: string;
-  border: string;
   badge: string;
   dot: string;
 }
 
 const COLOR_MAP: Record<CalendarEventColor, EventStyles> = {
-  blue:   { bg: "bg-blue-500/10",   border: "border-l-blue-500",   badge: "text-blue-400 bg-blue-500/10 border-blue-500/20",    dot: "bg-blue-500"   },
-  purple: { bg: "bg-purple-500/10", border: "border-l-purple-500", badge: "text-purple-400 bg-purple-500/10 border-purple-500/20", dot: "bg-purple-500" },
-  amber:  { bg: "bg-amber-500/10",  border: "border-l-amber-500",  badge: "text-amber-400 bg-amber-500/10 border-amber-500/20",  dot: "bg-amber-500"  },
-  green:  { bg: "bg-green-500/10",  border: "border-l-green-500",  badge: "text-green-400 bg-green-500/10 border-green-500/20",  dot: "bg-green-500"  },
-  red:    { bg: "bg-red-500/10",    border: "border-l-red-500",    badge: "text-red-400 bg-red-500/10 border-red-500/20",        dot: "bg-red-500"    },
-  zinc:   { bg: "bg-zinc-500/10",   border: "border-l-zinc-500",   badge: "text-zinc-400 bg-zinc-500/10 border-zinc-500/20",    dot: "bg-zinc-500"   },
+  blue: { bg: "bg-info/15", badge: "text-info", dot: "bg-info" },
+  purple: { bg: "bg-plum/15", badge: "text-plum", dot: "bg-plum" },
+  amber: { bg: "bg-brand/15", badge: "text-brand", dot: "bg-brand" },
+  green: { bg: "bg-success/15", badge: "text-success", dot: "bg-success" },
+  red: { bg: "bg-destructive/15", badge: "text-destructive", dot: "bg-destructive" },
+  zinc: { bg: "bg-muted-foreground/15", badge: "text-muted-foreground", dot: "bg-muted-foreground" },
 };
 
 export function getEventStyles(color?: CalendarEventColor): EventStyles {

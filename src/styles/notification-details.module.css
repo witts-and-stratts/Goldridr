@@ -2,7 +2,7 @@
 @reference "./globals.css";
 
 .article {
-  @apply mx-auto max-w-3xl p-8;
+  @apply mx-auto max-w-3xl px-6 pt-1 pb-16 md:px-10;
 }
 
 .detailHeader {
@@ -14,23 +14,23 @@
 }
 
 .actionRow {
-  @apply flex items-center gap-1;
+  @apply flex flex-wrap items-center gap-1.5;
 }
 
 .ghostAction {
-  @apply text-xs;
+  @apply text-sm;
 }
 
 .destructiveAction {
-  @apply text-xs text-destructive hover:text-destructive;
+  @apply text-sm text-destructive hover:text-destructive;
 }
 
 .heading {
-  @apply mt-5 text-xl font-semibold tracking-tight;
+  @apply mt-8 font-display text-2xl leading-8 font-normal text-balance;
 }
 
 .timestamp {
-  @apply mt-2 text-xs text-muted-foreground;
+  @apply mt-2 text-sm text-muted-foreground;
 }
 
 .mutedText {
@@ -38,31 +38,19 @@
 }
 
 .bodySection {
-  @apply mt-8 border-t pt-6;
+  @apply mt-8;
 }
 
-.bodyToggle {
-  @apply flex w-full max-w-2xl items-start gap-3 text-left text-sm leading-7 text-foreground/90 hover:text-foreground;
-}
-
-.chevron {
-  @apply mt-1.5 size-4 shrink-0 text-muted-foreground transition-transform;
-}
-
-.chevronClosed {
-  @apply -rotate-90;
-}
-
-.detailGridPanel {
-  @apply mt-4 grid gap-5 rounded-md border bg-muted/20 p-4 sm:grid-cols-2;
+.bodyText {
+  @apply max-w-2xl text-sm leading-7 whitespace-pre-line text-foreground/90;
 }
 
 .detailGrid {
-  @apply mt-8 grid gap-5 border-t pt-6 sm:grid-cols-2;
+  @apply mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-2;
 }
 
 .detailLabel {
-  @apply text-xs font-medium text-muted-foreground;
+  @apply text-sm text-muted-foreground;
 }
 
 .detailValue {
@@ -70,15 +58,15 @@
 }
 
 .errorPanel {
-  @apply mt-6 rounded-md border border-destructive/30 bg-destructive/5 p-4;
+  @apply mt-8 rounded-lg bg-destructive/10 p-5;
 }
 
 .failureErrorPanel {
-  @apply mt-8 rounded-md border border-destructive/30 bg-destructive/5 p-4;
+  @apply mt-8 rounded-lg bg-destructive/10 p-5;
 }
 
 .errorLabel {
-  @apply text-xs font-medium text-destructive;
+  @apply text-sm font-medium text-destructive;
 }
 
 .errorText {
@@ -90,7 +78,7 @@
 }
 
 .metadata {
-  @apply mt-8 border-t pt-6;
+  @apply mt-12;
 }
 
 .metadataHead {
@@ -98,19 +86,19 @@
 }
 
 .metadataTitle {
-  @apply text-sm font-medium;
+  @apply font-display text-lg leading-7 font-normal;
 }
 
 .metadataEmpty {
-  @apply mt-4 rounded-md border px-4 py-6 text-sm text-muted-foreground;
+  @apply mt-3 text-sm text-muted-foreground;
 }
 
 .metadataRows {
-  @apply mt-4 divide-y rounded-md border;
+  @apply mt-3 divide-y;
 }
 
 .metadataRow {
-  @apply grid gap-1 px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4;
+  @apply grid gap-1 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-6;
 }
 
 .metadataValue {
@@ -118,11 +106,11 @@
 }
 
 .metadataNested {
-  @apply divide-y rounded-md border bg-muted/20;
+  @apply divide-y;
 }
 
 .metadataNestedRow {
-  @apply grid gap-1 px-3 py-2 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-3;
+  @apply grid gap-1 py-3 first:pt-0 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4;
 }
 
 .metadataList {
@@ -130,11 +118,11 @@
 }
 
 .metadataListItem {
-  @apply rounded-md border bg-muted/20 px-3 py-2;
+  @apply rounded-lg bg-card px-4 py-3;
 }
 
 .bookingCard {
-  @apply mt-4 rounded-lg border bg-card p-4;
+  @apply mt-5 rounded-lg bg-card p-6;
 }
 
 .bookingCardHead {
@@ -146,11 +134,11 @@
 }
 
 .bookingEyebrow {
-  @apply text-xs font-medium text-muted-foreground;
+  @apply text-sm text-muted-foreground;
 }
 
 .bookingTitle {
-  @apply mt-1 flex min-w-0 items-center gap-2 text-base font-semibold;
+  @apply mt-1 flex min-w-0 items-center gap-2 font-display text-lg font-normal;
 }
 
 .bookingTitleIcon {
@@ -166,7 +154,7 @@
 }
 
 .factBox {
-  @apply mt-4 flex min-w-0 gap-3 rounded-md border bg-muted/20 p-4;
+  @apply mt-6 flex min-w-0 gap-3.5;
 }
 
 .factIcon {
@@ -178,7 +166,7 @@
 }
 
 .factLabel {
-  @apply text-xs font-medium text-muted-foreground;
+  @apply text-sm text-muted-foreground;
 }
 
 .factPrimary {
@@ -190,11 +178,11 @@
 }
 
 .routeFact {
-  @apply mt-5 grid rounded-md border bg-muted/20 sm:grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)];
+  @apply mt-6 grid gap-5 sm:grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)] sm:gap-3;
 }
 
 .routeLocation {
-  @apply flex min-w-0 gap-3 p-4;
+  @apply flex min-w-0 gap-3.5;
 }
 
 .routeDivider {
@@ -202,23 +190,23 @@
 }
 
 .routeDividerLine {
-  @apply absolute inset-y-3 w-px bg-border;
+  @apply hidden;
 }
 
 .routeDividerIcon {
-  @apply relative z-10 flex size-8 items-center justify-center rounded-full border bg-background;
+  @apply flex size-8 items-center justify-center text-muted-foreground;
 }
 
 .routeDropoff {
-  @apply flex min-w-0 gap-3 border-t p-4 sm:border-t-0;
+  @apply flex min-w-0 gap-3.5;
 }
 
 .cardFacts {
-  @apply mt-5 grid gap-4 sm:grid-cols-2;
+  @apply mt-6 grid gap-6 sm:grid-cols-2;
 }
 
 .cardFact {
-  @apply flex min-w-0 gap-3;
+  @apply flex min-w-0 gap-3.5;
 }
 
 .cardFactWide {

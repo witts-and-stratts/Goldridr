@@ -1,7 +1,9 @@
 import { randomUUID } from "crypto";
 import type { AuthSession } from "@/lib/auth";
 import type { BookingRecord } from "./repository";
-import { getAllChauffeurs } from "./repository";
+import { getAllChauffeurs, getBookingByReference } from "./repository";
+import { getCustomerNotificationSettings } from "@/lib/admin-settings";
+import { bookingStatusEvent, type CustomerChannel, type CustomerNotificationEvent } from "@/lib/customer-notification-events";
 import { getPocketBaseClient } from "./client";
 import { pocketBaseCollections } from "./collections";
 import { legacyId } from "./core";
@@ -62,7 +64,13 @@ async function createNotification( input: { type: string; category: "messages" |
 
 // Ride views of a round trip carry the leg's own reference; notifications are filed under the booking.
 function bookingLabel( booking: BookingRecord ) { const reference = booking.bookingReference || booking.reference; return booking.leg ? `${ reference } (${ booking.leg } leg)` : reference; }
-function payload( booking: BookingRecord, subject: string, message: string ) { return { subject, message, bookingReference: booking.bookingReference || booking.reference, rideReference: booking.reference, leg: booking.leg || "", returnLeg: booking.returnLeg && !booking.leg ? { date: booking.returnLeg.date, time: booking.returnLeg.time, tripDetails: JSON.parse( booking.returnLeg.tripDetails || "{}" ) } : null, passengerName: booking.name, passengerEmail: booking.email, passengerPhone: booking.phone, date: booking.date, time: booking.time, duration: booking.duration, tripType: booking.tripType, notes: booking.notes, tripDetails: JSON.parse( booking.tripDetails || "{}" ) }; }
+function payload( booking: BookingRecord, subject: string, message: string ) { return { subject, message, bookingReference: booking.bookingReference || booking.reference, rideReference: booking.reference, leg: booking.leg || "", returnLeg: booking.returnLeg && !booking.leg ? { date: booking.returnLeg.date, time: booking.returnLeg.time, status: booking.returnLeg.status || booking.status, tripDetails: JSON.parse( booking.returnLeg.tripDetails || "{}" ) } : null, passengerName: booking.name, passengerEmail: booking.email, passengerPhone: booking.phone, date: booking.date, time: booking.time, duration: booking.duration, tripType: booking.tripType, notes: booking.notes, tripDetails: JSON.parse( booking.tripDetails || "{}" ) }; }
+/** The channels an automatic rider message may use, after the Customer notifications settings. */
+async function customerChannels( event: CustomerNotificationEvent, channels: CustomerChannel[] ): Promise<CustomerChannel[]> {
+  const settings = ( await getCustomerNotificationSettings() )[ event ];
+  return channels.filter( channel => settings[ channel ] );
+}
+
 type Delivery = { channel: "email" | "sms"; recipient: string; template: string; payload: Record<string, unknown>; scheduledAt?: string; idempotencyKey?: string };
 function bookingDeliveries( booking: BookingRecord, channels: Array<"email" | "sms">, template: string, value: Record<string, unknown> ): Delivery[] { const deliveries: Delivery[] = []; if ( channels.includes( "email" ) && typeof booking.email === "string" && booking.email.trim() ) deliveries.push( { channel: "email", recipient: booking.email.trim(), template, payload: value } ); if ( channels.includes( "sms" ) && booking.phone && booking.smsConsentedAt ) deliveries.push( { channel: "sms", recipient: booking.phone, template, payload: value } ); return deliveries; }
 
@@ -118,13 +126,60 @@ export async function createPocketBaseInboundSms( input: { eventKey: string; pro
     inAppUserIds: [ "admin" ],
   } );
 }
-export async function createPocketBaseBookingCreated( booking: BookingRecord, payment?: { paymentUrl: string; holdExpiresAt: string } ) { const data = { ...payload( booking, "", "" ), status: booking.status, pin: booking.pin || "", paymentUrl: payment?.paymentUrl || "", holdExpiresAt: payment?.holdExpiresAt || "" }; const deliveries = bookingDeliveries( booking, [ "email", "sms" ], "booking_created", data ); if ( payment && booking.phone && booking.smsConsentedAt ) deliveries.push( { channel: "sms", recipient: booking.phone, template: "payment_reminder", payload: data, scheduledAt: new Date( Date.now() + 60 * 60_000 ).toISOString(), idempotencyKey: `payment-reminder:${ booking.reference }` } ); return createNotification( { type: "booking.created", category: "system", title: `Booking ${ booking.reference } received`, body: `Booking request received from ${ booking.name }.`, bookingReference: booking.reference, metadata: data, inAppUserIds: [ "admin" ], deliveries } ); }
-export async function createPocketBaseBookingStatusUpdate( booking: BookingRecord ) { const data = { ...payload( booking, "", "" ), status: booking.status }; return createNotification( { type: "booking.status_updated", category: "system", title: `Booking ${ bookingLabel( booking ) } is ${ formatBookingStatus( booking.status ) }`, body: `Booking status updated for ${ booking.name }.`, bookingReference: booking.bookingReference || booking.reference, metadata: data, inAppUserIds: [ "admin" ], deliveries: bookingDeliveries( booking, [ "email", "sms" ], "booking_status", data ) } ); }
+export async function createPocketBaseBookingCreated( booking: BookingRecord, payment?: { paymentUrl: string; holdExpiresAt: string } ) {
+  const data = { ...payload( booking, "", "" ), status: booking.status, pin: booking.pin || "", paymentUrl: payment?.paymentUrl || "", holdExpiresAt: payment?.holdExpiresAt || "" };
+  const deliveries = bookingDeliveries( booking, await customerChannels( "booking_received", [ "email", "sms" ] ), "booking_created", data );
+  if ( payment && booking.phone && booking.smsConsentedAt && ( await customerChannels( "payment_reminder", [ "sms" ] ) ).length ) deliveries.push( { channel: "sms", recipient: booking.phone, template: "payment_reminder", payload: data, scheduledAt: new Date( Date.now() + 60 * 60_000 ).toISOString(), idempotencyKey: `payment-reminder:${ booking.reference }` } );
+  return createNotification( { type: "booking.created", category: "system", title: `Booking ${ booking.reference } received`, body: `Booking request received from ${ booking.name }.`, bookingReference: booking.reference, metadata: data, inAppUserIds: [ "admin" ], deliveries } );
+}
+export async function createPocketBaseBookingStatusUpdate( booking: BookingRecord ) { const data = { ...payload( booking, "", "" ), status: booking.status }; return createNotification( { type: "booking.status_updated", category: "system", title: `Booking ${ bookingLabel( booking ) } is ${ formatBookingStatus( booking.status ) }`, body: `Booking status updated for ${ booking.name }.`, bookingReference: booking.bookingReference || booking.reference, metadata: data, inAppUserIds: [ "admin" ], deliveries: bookingDeliveries( booking, await customerChannels( bookingStatusEvent( booking.status ), [ "email", "sms" ] ), "booking_status", data ) } ); }
+/** Template payload for a payment receipt, shared by the automatic message and the admin "Email receipt" action. */
+export function paymentReceiptPayload( payment: Pick<PaymentNotificationInput, "amountCents" | "currency" | "method" | "cardLast4" | "transactionReference" | "refundedCents">, booking: BookingRecord ) {
+  return {
+    ...payload( booking, "", "" ),
+    status: booking.status,
+    payment: {
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+      method: payment.method,
+      cardLast4: payment.cardLast4,
+      transactionReference: payment.transactionReference,
+      refundedCents: payment.refundedCents,
+    },
+  };
+}
+
+// Rider-facing messages for payment events; other payment statuses only notify admins.
+const CUSTOMER_PAYMENT_MESSAGES: Partial<Record<string, { event: CustomerNotificationEvent; template: string }>> = {
+  paid: { event: "payment_received", template: "payment_receipt" },
+  failed: { event: "payment_failed", template: "payment_failed" },
+  partially_refunded: { event: "refund_issued", template: "payment_refund" },
+  refunded: { event: "refund_issued", template: "payment_refund" },
+};
+
 export async function createPocketBasePaymentStatusUpdate(
   payment: PaymentNotificationInput,
   booking?: BookingRecord,
 ) {
   const event = paymentNotificationFor( payment );
+  const rider = booking ?? await getBookingByReference( payment.bookingReference ).catch( () => undefined );
+  const customer = CUSTOMER_PAYMENT_MESSAGES[ payment.status ];
+  const lastRefund = payment.refunds?.at( -1 );
+  const data = rider && customer ? {
+    ...payload( rider, "", "" ),
+    status: rider.status,
+    payment: {
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+      method: payment.method,
+      cardLast4: payment.cardLast4,
+      transactionReference: payment.transactionReference,
+      refundAmountCents: lastRefund?.amountCents,
+      refundedCents: payment.refundedCents,
+      refundLegs: lastRefund?.legs ?? [],
+      fullyRefunded: payment.status === "refunded",
+    },
+  } : null;
   return createNotification( {
     type: event.type,
     category: "system",
@@ -132,8 +187,9 @@ export async function createPocketBasePaymentStatusUpdate(
     body: event.body,
     eventKey: event.eventKey,
     bookingReference: payment.bookingReference,
-    metadata: { ...payment, passengerName: booking?.name || "" },
+    metadata: { ...payment, passengerName: rider?.name || "" },
     inAppUserIds: [ "admin" ],
+    deliveries: rider && customer && data ? bookingDeliveries( rider, await customerChannels( customer.event, [ "email", "sms" ] ), customer.template, data ) : [],
   } );
 }
 export async function createPocketBaseFlightAlert( input: { bookingReference: string; chauffeurUserId?: string | null; title: string; body: string; fingerprint: string; metadata: Record<string, unknown> } ) {
@@ -164,3 +220,22 @@ export async function recordPocketBaseProviderEvent( provider: string, providerE
 export async function listPocketBaseFailedDeliveries() { const pb = getPocketBaseClient(); return ( await pb.collection( pocketBaseCollections.deliveries ).getFullList( { filter: "status = 'failed' || status = 'dead_letter'", sort: "-updated", expand: "notification" } ) ).map( record => ( { id: Number( record.legacyId ), notificationId: Number( ( record.expand?.notification as { legacyId?: number } | undefined )?.legacyId || 0 ), channel: record.channel, recipient: String( record.recipient ), template: record.template ? String( record.template ) : null, payload: JSON.stringify( record.payload || {} ), idempotencyKey: String( record.idempotencyKey ), status: record.status, scheduledAt: String( record.scheduledAt ), failedAt: String( record.updated || record.scheduledAt ), nextAttemptAt: String( record.nextAttemptAt ), attempts: Number( record.attempts || 0 ), leaseToken: record.leaseToken ? String( record.leaseToken ) : null, leaseExpiresAt: record.leaseExpiresAt ? String( record.leaseExpiresAt ) : null, title: String( ( record.expand?.notification as { title?: string } | undefined )?.title || "" ), bookingReference: ( record.expand?.notification as { bookingReference?: string } | undefined )?.bookingReference || null, lastError: record.lastError ? String( record.lastError ) : null } ) ); }
 export async function retryPocketBaseDelivery( id: number ) { const row = await getPocketBaseClient().collection( pocketBaseCollections.deliveries ).getFirstListItem( getPocketBaseClient().filter( "legacyId = {:id} && (status = 'failed' || status = 'dead_letter')", { id } ) ).catch( () => null ); if ( !row ) return false; await getPocketBaseClient().collection( pocketBaseCollections.deliveries ).update( row.id, { status: "pending", attempts: 0, nextAttemptAt: new Date().toISOString(), leaseToken: "", leaseExpiresAt: "", lastError: "" } ); return true; }
 export async function deletePocketBaseFailedDelivery( id: number ) { const pb = getPocketBaseClient(); const row = await pb.collection( pocketBaseCollections.deliveries ).getFirstListItem( pb.filter( "legacyId = {:id} && (status = 'failed' || status = 'dead_letter')", { id } ) ).catch( () => null ); if ( !row ) return false; await pb.collection( pocketBaseCollections.deliveries ).delete( row.id ); return true; }
+
+/** Admin-triggered resend of the rider's current booking email: "Booking request received" (with a fresh payment link) while awaiting payment, otherwise the status email. Email only, regardless of the automatic-notification settings. */
+export async function resendPocketBaseBookingEmail( session: AuthSession, booking: BookingRecord, payment?: { paymentUrl: string; holdExpiresAt: string } ) {
+  const recipient = typeof booking.email === "string" ? booking.email.trim() : "";
+  if ( !recipient ) throw new Error( "This booking has no email address" );
+  const reference = booking.bookingReference || booking.reference;
+  const created = Boolean( payment );
+  const data = created
+    ? { ...payload( booking, "", "" ), status: booking.status, pin: booking.pin || "", paymentUrl: payment!.paymentUrl, holdExpiresAt: payment!.holdExpiresAt }
+    : { ...payload( booking, "", "" ), status: booking.status };
+  await createNotification( {
+    type: "booking.email_resent", category: "system",
+    title: `Email resent for ${ bookingLabel( booking ) }`,
+    body: `${ created ? "Booking request received" : `${ formatBookingStatus( booking.status ) } status` } email resent to ${ recipient }.`,
+    bookingReference: reference, actorUserId: session.userId, metadata: data, inAppUserIds: [ "admin" ],
+    deliveries: [ { channel: "email", recipient, template: created ? "booking_created" : "booking_status", payload: data } ],
+  } );
+  return { recipient, kind: created ? "booking_received" as const : "status" as const };
+}

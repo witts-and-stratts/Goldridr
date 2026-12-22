@@ -1,3 +1,4 @@
+import { ridePrice } from "@/lib/ride-price";
 import type { Booking } from "./types";
 
 export const formatPrice = (n?: number) =>
@@ -8,7 +9,7 @@ export function getStats(bookings: Booking[], id: string) {
   const confirmed = assigned.filter((b) => b.status === "confirmed" || b.status === "accepted");
   const pending = assigned.filter((b) => b.status === "pending");
   const revenue = confirmed.reduce(
-    (sum, b) => sum + (b.tripDetails?.estimatedTotal || b.tripDetails?.estimatedPrice || 0),
+    (sum, b) => sum + ridePrice(b),
     0,
   );
   const upcoming = assigned.filter((b) => {

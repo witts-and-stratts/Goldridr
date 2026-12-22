@@ -31,9 +31,9 @@ export function TimelineEvent({
       exit={{ opacity: 0 }}
       onClick={() => onClick?.(event)}
       className={cn(
-        "absolute rounded border-l-4 cursor-pointer group overflow-hidden hover:brightness-110 transition-all",
-        compact ? "inset-x-0.5 p-1.5" : "left-2 right-2 p-2",
-        s.bg, s.border,
+        "absolute rounded-md cursor-pointer group overflow-hidden hover:brightness-125 transition-[filter]",
+        compact ? "inset-x-1 px-2.5 py-2" : "left-2 right-2 px-3.5 py-2.5",
+        s.bg,
       )}
       style={style}
     >
@@ -41,17 +41,17 @@ export function TimelineEvent({
         renderContent(event, view)
       ) : (
         <>
-          <div className={cn("flex gap-1.5 items-center", compact ? "text-[8px]" : "text-[9px]")}>
-            <span className={cn("font-semibold px-1 rounded border shrink-0", s.badge)}>
+          <div className={"flex gap-2 items-center text-xs"}>
+            <span className={cn("shrink-0", s.badge)}>
               {String(event.id).slice(0, 8)}
             </span>
             <span className="text-muted-foreground shrink-0">{event.time}</span>
           </div>
-          <p className={cn("font-semibold text-foreground group-hover:text-blue-400 transition-colors truncate", compact ? "text-[10px]" : "text-xs")}>
+          <p className={"text-sm font-medium text-foreground truncate"}>
             {event.title}
           </p>
           {event.subtitle && (
-            <p className="text-[9px] text-muted-foreground truncate">{event.subtitle}</p>
+            <p className="text-xs text-muted-foreground truncate">{event.subtitle}</p>
           )}
         </>
       )}

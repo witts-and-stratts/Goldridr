@@ -5,20 +5,31 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { BookingServiceType } from "@/lib/form-schemas";
 import { UnifiedBookingForm } from "./forms/UnifiedBookingForm";
-import "./BookingOverlay.css";
 
 interface AdminBookingOverlayProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  title?: string;
+  description?: string;
+  confirmLabel?: string;
 }
 
-export function AdminBookingOverlay( { isOpen, onClose, onSuccess }: AdminBookingOverlayProps ) {
+export function AdminBookingOverlay( {
+  isOpen,
+  onClose,
+  onSuccess,
+  title = "New booking",
+  description = "Create a booking on behalf of a passenger. They get the usual confirmation email with a payment link.",
+  confirmLabel = "Create booking",
+}: AdminBookingOverlayProps ) {
   const [ service, setService ] = useState<BookingServiceType>( "airport" );
+  const [ session, setSession ] = useState( 0 );
 
   return (
     <Dialog
@@ -26,28 +37,30 @@ export function AdminBookingOverlay( { isOpen, onClose, onSuccess }: AdminBookin
       onOpenChange={( open ) => {
         if ( !open ) {
           onClose();
-          setTimeout( () => setService( "airport" ), 300 );
+          setTimeout( () => {
+            setService( "airport" );
+            setSession( ( current ) => current + 1 );
+          }, 300 );
         }
       }}
     >
-      <DialogContent className="booking-overlay">
-        <div className="sr-only">
-          <DialogTitle>Create booking</DialogTitle>
-          <DialogDescription>
-            Create a booking on behalf of a passenger.
-          </DialogDescription>
-        </div>
+      <DialogContent className="flex h-[88vh] w-[calc(100%-2rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl lg:max-w-6xl">
+        <DialogHeader className="px-7 pt-7 pb-5 pr-12">
+          <DialogTitle className="text-xl">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
 
-        <div className="booking-overlay__frame">
-          <UnifiedBookingForm
-            service={service}
-            onServiceChange={setService}
-            onClose={onClose}
-            onSuccess={onSuccess}
-            endpoint="/api/admin/bookings"
-            showPricingOverrides
-          />
-        </div>
+        <UnifiedBookingForm
+          key={session}
+          service={service}
+          onServiceChange={setService}
+          onClose={onClose}
+          onSuccess={onSuccess}
+          endpoint="/api/admin/bookings"
+          showPricingOverrides
+          variant="dialog"
+          confirmLabel={confirmLabel}
+        />
       </DialogContent>
     </Dialog>
   );

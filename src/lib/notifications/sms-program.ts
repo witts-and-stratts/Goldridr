@@ -5,6 +5,7 @@ import {
 import { buildTemplateContext, stringValue } from "@/lib/notifications/template-context";
 import { renderLiquidText } from "@/lib/notifications/liquid";
 import type { SmsContent } from "@/lib/notifications/template-types";
+import { bookingStatusVariant } from "@/templates/email/defaults";
 
 export function withCompliance( body: string, disclosure: string ): string {
   const trimmed = body.trim();
@@ -23,9 +24,7 @@ function sourceTemplateId( template: string, payload: Record<string, unknown> ):
   if ( key === "booking_assignment" ) {
     return stringValue( payload.chauffeurName ) ? "booking_assignment:assigned" : "booking_assignment:unassigned";
   }
-  if ( key === "booking_status" ) {
-    return [ "confirmed", "accepted" ].includes( stringValue( payload.status ).toLowerCase() ) ? "booking_status:confirmed" : "booking_status:updated";
-  }
+  if ( key === "booking_status" ) return `booking_status:${ bookingStatusVariant( stringValue( payload.status ) ) }`;
   return template;
 }
 

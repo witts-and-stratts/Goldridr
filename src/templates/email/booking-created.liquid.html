@@ -1,14 +1,27 @@
 <!doctype html>
-<html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "GT Era Display"; src: url("{{ company.appUrl }}/assets/fonts/GT-Era-Display-Regular.woff2") format("woff2"); font-weight:400; }
+@font-face { font-family: "GT Era Display"; src: url("{{ company.appUrl }}/assets/fonts/GT-Era-Display-Bold.woff2") format("woff2"); font-weight:700; }
+@font-face { font-family: "Engry"; src: url("{{ company.appUrl }}/assets/fonts/engry.woff2") format("woff2"); }
+@font-face { font-family: "Engravers Gothic BT"; src: url("{{ company.appUrl }}/assets/fonts/EngraversGothic-BT.woff2") format("woff2"); }
+h1 { font-family:"Engry",Georgia,"Times New Roman",serif; font-size:34px; line-height:1.1; font-weight:400; letter-spacing:0.02em; text-transform:uppercase; }
+p { line-height:1.65; }
+b, a { font-family:"Engravers Gothic BT",Arial,sans-serif; font-size:12px; font-weight:500; letter-spacing:0.6px; text-transform:uppercase; }
+@media (max-width:480px) { body { padding:12px 8px!important; } .email-content { padding:24px 20px!important; } h1 { font-size:27px; } }
+</style>
+</head>
 
-<body style="margin:0;background:#050505;color:#f7f4ed;font-family:Arial,sans-serif;padding:32px">
-  <table role="presentation" width="100%" style="max-width:600px;margin:auto;border:1px solid #3a3935">
+<body style="margin:0;background:#000000;color:#ffffff;font-family:GT Era Display,Arial,sans-serif;padding:32px 12px">
+  <table role="presentation" width="100%" style="max-width:600px;margin:auto;background:#090909;border:1px solid rgba(255,255,255,0.08);border-collapse:collapse;overflow:hidden">
     <tr>
-      <td style="padding:30px">
-        <p style="color:#c29e66;letter-spacing:2px">GOLDRIDR CHAUFFEUR SERVICE</p>
+      <td class="email-content" style="padding:32px">
+        <p style="color:#c29e66;font-family:Engravers Gothic BT,Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.6px;text-transform:uppercase">GOLDRIDR CHAUFFEUR SERVICE</p>
         <h1>Booking request received</h1>
         <p>Hello {{ rider.name }}, your chauffeur is held for two hours. Pay to confirm your ride.</p>
-        <table role="presentation" width="100%" style="border:1px solid #3a3935">
+        <table role="presentation" width="100%" style="background:#101010;border:1px solid rgba(255,255,255,0.08);border-collapse:collapse;overflow:hidden">
           <tr>
             <td style="padding:16px"><b>BOOKING REFERENCE</b>
               <h2>{{ booking.reference }}</h2>
@@ -26,7 +39,7 @@
             </td>
           </tr>
         </table>{% if pin %}<p><b>Your pickup PIN:</b> {{ pin }}</p>{% endif %}<p><a href="{{ links.payment }}"
-            style="background:#c29e66;color:#1a1a18;padding:14px 20px;text-decoration:none">PAY TO CONFIRM</a></p>
+            style="background:#c29e66;color:#000000;padding:16px 24px;display:inline-block;text-decoration:none">PAY TO CONFIRM</a></p>
       </td>
     </tr>
   </table>

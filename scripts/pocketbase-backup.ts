@@ -26,7 +26,8 @@ function requiredEnv( name: string ): string {
 async function main() {
   const pb = new PocketBase( requiredEnv( "POCKETBASE_URL" ).replace( /\/$/, "" ) );
   await pb.collection( "_superusers" ).authWithPassword( requiredEnv( "POCKETBASE_SUPERUSER_EMAIL" ), requiredEnv( "POCKETBASE_SUPERUSER_PASSWORD" ) );
-  const timestamp = new Date().toISOString().replace( /[:.]/g, "-" );
+  // PocketBase only accepts lowercase backup names.
+  const timestamp = new Date().toISOString().replace( /[:.]/g, "-" ).toLowerCase();
   const name = `goldridr-${ timestamp }.zip`;
   await pb.backups.create( name );
   console.log( name );

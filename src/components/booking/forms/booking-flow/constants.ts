@@ -16,3 +16,9 @@ export const BOOKING_STEP_TITLES = {
   2: 'Your Details',
   3: 'Review & Confirm',
 } as const;
+
+export const DIALOG_STEP_TITLES = {
+  1: 'Trip details',
+  2: 'Customer details',
+  3: 'Price and review',
+} as const;

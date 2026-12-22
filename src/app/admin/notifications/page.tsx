@@ -4,7 +4,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, BellRing, Check, CheckSquare, Inbox, MailOpen, RefreshCw, Search, Send, Trash2 } from "lucide-react";
+import { BellRing, Check, CheckSquare, MailOpen, RefreshCw, Search, Send, Trash2 } from "lucide-react";
 import { MessageComposer } from "@/components/notifications/MessageComposer";
 import { ReminderComposer } from "@/components/notifications/ReminderComposer";
 import { Button } from "@/components/admin-ui/button";
@@ -30,7 +30,6 @@ import { cn } from "@/lib/utils";
 import { useAdmin } from "../context";
 import { ActiveNotificationDetail } from "./components/active-notification-detail";
 import { NotificationList } from "./components/notification-list";
-import { SummaryTile } from "./components/summary-tile";
 import { activeReminderStatuses, folders } from "./constants";
 import { useNotificationsInbox } from "./hooks/use-notifications-inbox";
 import { buildMessageThreads } from "./lib/message-threads";
@@ -329,12 +328,6 @@ export default function NotificationsPage() {
             </Button>
           </div>
         </div>
-        <div className={styles.summaryGrid}>
-          <SummaryTile icon={Inbox} label="Total notifications" value={items.length} detail={`${visibleItems.length} in current view`} />
-          <SummaryTile icon={MailOpen} label="Unread" value={unreadCount} detail={unreadCount ? "Needs review" : "Inbox clear"} />
-          <SummaryTile icon={BellRing} label="Reminder deliveries" value={reminders.length} detail={`${deliveredReminderCount} delivered, ${queuedReminderCount} queued`} />
-          <SummaryTile icon={AlertTriangle} label="Failures" value={failed.length} detail={failed.length ? "Retry from failures" : "No blocked deliveries"} tone={failed.length ? "destructive" : "default"} />
-        </div>
         <div className={styles.mobileFolderSelect}>
           <Select value={folder} onValueChange={value => setFolderAndClearSearch( value as Folder )}>
             <SelectTrigger className="w-full">
@@ -372,7 +365,7 @@ export default function NotificationsPage() {
                           className={cn( styles.sidebarButton, folder === item.value && styles.sidebarButtonActive )}
                         >
                           <item.icon className="size-4" />
-                          <span className="sr-only">{item.label}</span>
+                          <span className="sr-only xl:not-sr-only xl:truncate">{item.label}</span>
                           {count !== undefined && count > 0 && (
                             <span className={styles.sidebarBadge}>
                               {count > 99 ? "99+" : count}
@@ -381,7 +374,7 @@ export default function NotificationsPage() {
                         </button>
                       }
                     />
-                    <TooltipContent side="right">{item.value === "inbox" ? "Inbox" : item.label}</TooltipContent>
+                    <TooltipContent side="right" className="xl:hidden">{item.value === "inbox" ? "Inbox" : item.label}</TooltipContent>
                   </Tooltip>
                 );
               } ) }
@@ -390,12 +383,12 @@ export default function NotificationsPage() {
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <Button variant="ghost" size="icon" className="w-full" onClick={() => { void markAllRead(); }}>
-                    <Check className="size-3.5" /><span className="sr-only">Mark all read</span>
+                  <Button variant="ghost" size="icon" className="w-full xl:justify-start xl:gap-3 xl:px-3" onClick={() => { void markAllRead(); }}>
+                    <Check className="size-4" /><span className="sr-only xl:not-sr-only">Mark all read</span>
                   </Button>
                 }
               />
-              <TooltipContent side="right">Mark all read</TooltipContent>
+              <TooltipContent side="right" className="xl:hidden">Mark all read</TooltipContent>
             </Tooltip>
           </div>
         </aside>
@@ -407,6 +400,7 @@ export default function NotificationsPage() {
                 <span className={styles.folderTitle}>{folderLabel}</span>
                 <p className={styles.folderMeta}>
                   {folderCounts[ folder ] || 0} total{search.trim() ? `, ${visibleFolderCount} matching search` : ""}
+                  {folder === "reminders" ? `, ${deliveredReminderCount} delivered, ${queuedReminderCount} queued` : ""}
                 </p>
               </div>
               <div className={styles.toolbarActions}>

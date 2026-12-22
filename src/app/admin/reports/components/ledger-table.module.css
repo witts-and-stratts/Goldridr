@@ -1,0 +1,45 @@
+.ledger {
+  min-width: 0;
+}
+
+.ledger :global(.ds-toolbar) {
+  padding: 16px 0;
+  margin-bottom: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.ledger thead {
+  background: var(--card);
+}
+
+.ledger th {
+  height: 44px;
+}
+
+.ledger td {
+  padding-top: 18px;
+  padding-bottom: 18px;
+  vertical-align: top;
+}
+
+.ledger th:not(:first-child),
+.ledger td:not(:first-child) {
+  padding-left: 20px;
+}
+
+.ledger table {
+  min-width: 1040px;
+}
+
+@media (max-width: 639px) {
+  .ledger :global(.ds-toolbar) > div:first-child {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .ledger :global(.ds-toolbar) > button {
+    flex: 1 1 calc(50% - 10px);
+    min-width: 0;
+  }
+}

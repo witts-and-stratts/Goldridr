@@ -157,3 +157,30 @@
 .booking-flow__date-field {
   @apply font-sans tracking-normal;
 }
+
+/* Inside an admin dialog: plain admin styling instead of the public booking look. */
+.booking-flow--dialog .booking-flow__service-tabs-sticky {
+  @apply static;
+}
+
+.booking-flow--dialog .booking-flow__service-tab {
+  @apply font-sans normal-case tracking-normal;
+}
+
+.booking-flow--dialog .booking-flow__airport-legend,
+.booking-flow--dialog .booking-flow__return-title {
+  @apply font-sans text-sm normal-case tracking-normal text-foreground;
+}
+
+.booking-flow--dialog .booking-flow__return-icon {
+  @apply text-brand;
+}
+
+.booking-flow--dialog .booking-flow__footer-action {
+  @apply w-auto;
+}
+
+.booking-flow--dialog .booking-flow__pricing,
+.booking-flow--dialog .booking-summary {
+  @apply m-0 mb-5 min-h-0 border-border bg-card text-foreground shadow-none;
+}

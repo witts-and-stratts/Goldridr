@@ -41,11 +41,12 @@ export function CalendarToolbar() {
   };
 
   return (
-    <div className="flex items-center gap-2 h-12 px-3 border-b border-border bg-card shrink-0">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-5 shrink-0">
       {/* Sidebar toggle */}
       <button
         onClick={() => setSidebarOpen((p) => !p)}
-        className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors shrink-0"
+        aria-label="Toggle calendar sidebar"
+        className="size-9 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45 shrink-0"
       >
         <Menu className="size-4" />
       </button>
@@ -53,36 +54,37 @@ export function CalendarToolbar() {
       {/* Today */}
       <button
         onClick={handleToday}
-        className="h-7 px-3 rounded border border-border text-xs font-medium text-foreground hover:bg-accent/50 transition-colors shrink-0"
+        className="ds-button-text h-9 px-4 rounded-md border border-(--outline-line) text-sm text-foreground hover:bg-accent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45 shrink-0"
       >
         Today
       </button>
 
       {/* Prev / Next */}
       <div className="flex items-center">
-        <button onClick={handlePrev} className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors">
+        <button onClick={handlePrev} aria-label="Previous" className="size-9 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45 shrink-0">
           <ChevronLeft className="size-4" />
         </button>
-        <button onClick={handleNext} className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors">
+        <button onClick={handleNext} aria-label="Next" className="size-9 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45 shrink-0">
           <ChevronRight className="size-4" />
         </button>
       </div>
 
       {/* Title */}
-      <h2 className="text-sm font-semibold text-foreground truncate min-w-0">
+      <h2 className="font-display text-lg leading-7 font-normal text-foreground truncate min-w-0">
         {navTitle(view, currentDate)}
       </h2>
 
       {/* View switcher */}
-      <div className="ml-auto flex items-center bg-muted/40 rounded border border-border p-0.5">
+      <div className="lg:ml-auto flex w-full items-center rounded-lg bg-muted p-1 sm:w-auto">
         {VIEWS.map((v) => (
           <button
             key={v}
+            aria-pressed={view === v}
             onClick={() => setView(v)}
             className={cn(
-              "px-2.5 h-6 text-[10px] font-semibold uppercase tracking-wider rounded transition-all",
+              "flex-1 px-3.5 h-8 text-sm capitalize rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
               view === v
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-accent text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

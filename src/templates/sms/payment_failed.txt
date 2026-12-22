@@ -1,0 +1,1 @@
+{{ company.name }}: your payment for booking {{ booking.reference }} did not go through. Use the link in your booking message to try again before your hold expires.

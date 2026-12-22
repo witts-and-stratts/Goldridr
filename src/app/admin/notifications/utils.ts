@@ -12,7 +12,7 @@ export function relativeTime( value: string ) {
 
 export function formatDateTime( value: string ) {
   const date = new Date( value );
-  return Number.isNaN( date.getTime() ) ? "Unknown date" : date.toLocaleString();
+  return Number.isNaN( date.getTime() ) ? "Unknown date" : new Intl.DateTimeFormat( "en-US", { dateStyle: "medium", timeStyle: "short" } ).format( date );
 }
 
 export function statusVariant( status: string ): StatusVariant {

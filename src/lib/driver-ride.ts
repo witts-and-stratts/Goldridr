@@ -2,6 +2,7 @@ import "server-only";
 
 import type { BookingRecord } from "@/lib/pocketbase/repository";
 import { bookingRecordToResponses } from "@/lib/booking-data";
+import { legChargeCents } from "@/lib/booking-legs";
 
 export interface DriverRide {
   reference: string;
@@ -45,7 +46,10 @@ export function bookingRecordToDriverRide( booking: BookingRecord ): DriverRide 
     passengers: responses.passengers ?? null,
     flightNumber: responses.flight_number ?? null,
     terminal: responses.terminal ?? null,
-    estimatedPrice: responses.estimated_total ?? responses.estimated_price ?? null,
+    // A round trip leg shows its share of the fare rather than the combined total.
+    estimatedPrice: booking.leg
+      ? new Intl.NumberFormat( "en-US", { style: "currency", currency: booking.quoteCurrency || "USD" } ).format( legChargeCents( booking, [ booking.leg ] ) / 100 )
+      : responses.estimated_total ?? responses.estimated_price ?? null,
     notes: booking.notes || null,
   };
 }

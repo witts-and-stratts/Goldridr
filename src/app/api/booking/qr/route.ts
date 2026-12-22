@@ -25,20 +25,27 @@ export async function GET( request: Request ) {
   qr.make();
   const cells = qr.modules;
   const quietZone = 4;
-  const viewBoxSize = cells.length + quietZone * 2;
-  const path = cells.map( ( row, rowIndex ) =>
-    row.map( ( cell, cellIndex ) =>
-      cell ? `M ${ cellIndex + quietZone } ${ rowIndex + quietZone }h1v1h-1z` : ""
-    ).join( "" )
-  ).join( "" );
-  const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 ${ viewBoxSize } ${ viewBoxSize }">`,
-    `<title>Booking ${ reference }</title>`,
-    `<rect width="${ viewBoxSize }" height="${ viewBoxSize }" fill="#fff"/>`,
-    `<path d="${ path }" fill="#111"/>`,
-    "</svg>",
-  ].join( "" );
-  const png = await sharp( Buffer.from( svg ) )
+  const gridSize = cells.length + quietZone * 2;
+  const size = 512;
+  const scale = Math.max( 1, Math.floor( size / gridSize ) );
+  const offset = Math.floor( ( size - gridSize * scale ) / 2 );
+  const pixels = Buffer.alloc( size * size * 4, 255 );
+  for ( let rowIndex = 0; rowIndex < cells.length; rowIndex++ ) {
+    for ( let cellIndex = 0; cellIndex < cells[rowIndex].length; cellIndex++ ) {
+      if ( !cells[rowIndex][cellIndex] ) continue;
+      const x0 = offset + ( cellIndex + quietZone ) * scale;
+      const y0 = offset + ( rowIndex + quietZone ) * scale;
+      for ( let y = y0; y < y0 + scale; y++ ) {
+        for ( let x = x0; x < x0 + scale; x++ ) {
+          const index = ( y * size + x ) * 4;
+          pixels[index] = 17;
+          pixels[index + 1] = 17;
+          pixels[index + 2] = 17;
+        }
+      }
+    }
+  }
+  const png = await sharp( pixels, { raw: { width: size, height: size, channels: 4 } } )
     .png( { palette: true, compressionLevel: 9 } )
     .toBuffer();
 

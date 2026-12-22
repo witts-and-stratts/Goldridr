@@ -1,7 +1,8 @@
 import { zonedDateTimeToDate } from "@/lib/notifications/time";
 import type { BookingRecord } from "@/lib/pocketbase/repository";
 import { getNotificationTimeZone } from "@/lib/admin-settings";
-import type { BookingData, BookingResponses } from "@/types/booking";
+import type { BookingData, BookingLegData, BookingResponses } from "@/types/booking";
+import { rideView } from "@/lib/booking-legs";
 
 function parseTripDetails( tripDetails: string ): Record<string, unknown> {
   try {
@@ -63,6 +64,18 @@ export function bookingRecordToResponses( booking: BookingRecord ): BookingRespo
   };
 }
 
+function legTimes( booking: BookingRecord ) {
+  const startDate = zonedDateTimeToDate( booking.date, booking.time );
+  return { start: startDate.toISOString(), end: new Date( startDate.getTime() + booking.duration * 60_000 ).toISOString() };
+}
+
+function returnTripData( booking: BookingRecord ): BookingLegData | undefined {
+  if ( booking.leg || !booking.returnLeg ) return undefined;
+  const ride = rideView( booking, "return" );
+  if ( !ride ) return undefined;
+  return { reference: ride.reference, status: ride.status, ...legTimes( ride ), responses: bookingRecordToResponses( ride ) };
+}
+
 export async function bookingRecordToBookingData( booking: BookingRecord ): Promise<BookingData> {
   const tripDetails = parseTripDetails( booking.tripDetails );
   const startDate = zonedDateTimeToDate( booking.date, booking.time );
@@ -73,7 +86,7 @@ export async function bookingRecordToBookingData( booking: BookingRecord ): Prom
     uid: booking.reference,
     reference: booking.reference,
     status: booking.status,
-    title: `GoldRidrbooking ${ booking.reference }`,
+    title: `GoldRidr booking ${ booking.reference }`,
     start,
     end,
     attendees: [
@@ -91,5 +104,6 @@ export async function bookingRecordToBookingData( booking: BookingRecord ): Prom
       status: booking.status,
       createdAt: booking.createdAt,
     },
+    returnTrip: returnTripData( booking ),
   };
 }
