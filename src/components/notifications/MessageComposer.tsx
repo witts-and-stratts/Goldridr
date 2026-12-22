@@ -32,10 +32,16 @@ export function MessageComposer( {
   open,
   onOpenChange,
   onSent,
+  initialRiderReference,
+  initialRiderEmail,
+  initialRiderName,
 }: {
   open: boolean;
   onOpenChange: ( open: boolean ) => void;
   onSent?: () => void;
+  initialRiderReference?: string;
+  initialRiderEmail?: string;
+  initialRiderName?: string;
 } ) {
   const { chauffeurs, session } = useAdmin();
   const [ riders, setRiders ] = useState<RiderRecipient[]>( [] );
@@ -47,16 +53,47 @@ export function MessageComposer( {
   const [ message, setMessage ] = useState( "" );
   const [ channels, setChannels ] = useState( [ "email" ] );
   const [ sending, setSending ] = useState( false );
+  const targeted = Boolean( initialRiderReference || initialRiderEmail || initialRiderName );
+  const matchedRider = riders.find( rider => selectedRiders.includes( rider.reference ) );
+  const displayName = initialRiderName || matchedRider?.name || "Passenger";
+  const displayEmail = initialRiderEmail || matchedRider?.email || "";
+  const displayReference = initialRiderReference || matchedRider?.reference || "";
+  const displayInitials = displayName
+    .split( /\s+/ )
+    .filter( Boolean )
+    .slice( 0, 2 )
+    .map( part => part[ 0 ]?.toUpperCase() ?? "" )
+    .join( "" );
 
   useEffect( () => {
     if ( !open ) return;
+    const targeted = Boolean( initialRiderReference || initialRiderEmail );
+    if ( targeted ) {
+      setAudience( "riders" );
+      setSelectedChauffeurs( [] );
+      setSearch( "" );
+    }
     fetch( "/api/admin/messages" )
       .then( response => response.json() )
       .then( data => {
-        if ( data.success ) setRiders( data.riders );
+        if ( data.success ) {
+          setRiders( data.riders );
+          if ( targeted ) {
+            const targetReference = initialRiderReference?.toLowerCase();
+            const targetEmail = initialRiderEmail?.toLowerCase();
+            setSelectedRiders(
+              data.riders
+                .filter( ( rider: RiderRecipient ) =>
+                  ( targetReference && rider.reference.toLowerCase() === targetReference )
+                  || ( targetEmail && rider.email.toLowerCase() === targetEmail )
+                )
+                .map( ( rider: RiderRecipient ) => rider.reference )
+            );
+          }
+        }
       } )
       .catch( () => toast.error( "Unable to load riders" ) );
-  }, [ open ] );
+  }, [ open, initialRiderReference, initialRiderEmail ] );
 
   const filteredRiders = useMemo( () => {
     const query = search.trim().toLowerCase();
@@ -115,7 +152,10 @@ export function MessageComposer( {
       const skipped = Array.isArray( data.skippedSms ) && data.skippedSms.length > 0
         ? ` SMS was skipped for ${ data.skippedSms.join( ", " ) }.`
         : "";
-      toast.success( `Message queued for ${ recipientCount } recipient${ recipientCount === 1 ? "" : "s" }.${ skipped }` );
+      const recipientLabel = targeted
+        ? displayName
+        : `${ recipientCount } recipient${ recipientCount === 1 ? "" : "s" }`;
+      toast.success( `Message queued for ${ recipientLabel }.${ skipped }` );
       reset();
       onOpenChange( false );
       onSent?.();
@@ -128,28 +168,73 @@ export function MessageComposer( {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl gap-0 overflow-hidden p-0">
-        <DialogHeader className="border-b px-6 py-5">
-          <DialogTitle>Send message</DialogTitle>
-          <DialogDescription>Select riders, chauffeurs, or both. Each recipient receives an individual delivery.</DialogDescription>
+      <DialogContent className={targeted ? "max-w-lg gap-0 overflow-hidden p-0" : "max-h-[90dvh] max-w-4xl gap-0 overflow-hidden p-0"}>
+        <DialogHeader className="px-8 pt-8 pb-6">
+          <DialogTitle>{targeted ? "Message passenger" : "Send message"}</DialogTitle>
+          <DialogDescription>
+            {targeted
+              ? `Send an update to ${displayName} for booking ${displayReference}.`
+              : "Select riders, chauffeurs, or both. Each recipient receives an individual delivery."}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="grid min-h-[520px] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <section className="border-b p-5 md:border-b-0 md:border-r">
+        {targeted ? (
+          <div className="space-y-5 px-8 pb-2">
+            <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/40 px-4 py-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-medium text-foreground">
+                {displayInitials}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{displayName}</p>
+                {displayEmail && <p className="truncate text-sm text-muted-foreground">{displayEmail}</p>}
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {displayReference}
+                  {matchedRider ? ` · ${matchedRider.date} ${matchedRider.time}` : ""}
+                  {matchedRider && !matchedRider.smsConsented ? " · No SMS consent" : ""}
+                </p>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <Input value={subject} onChange={event => setSubject( event.target.value )} placeholder="Subject" />
+              <Textarea value={message} onChange={event => setMessage( event.target.value )} placeholder="Write a concise passenger update" rows={5} />
+              <div>
+                <p className="mb-3 text-sm font-medium">Channels</p>
+                <div className="flex flex-wrap gap-6 text-sm">
+                  { [ "email", "sms" ].map( channel => (
+                    <label key={channel} className="flex items-center gap-2">
+                      <Checkbox
+                        checked={channels.includes( channel )}
+                        onCheckedChange={checked => setChannels( current =>
+                          checked ? [ ...current, channel ] : current.filter( value => value !== channel )
+                        )}
+                      />
+                      {channel === "sms" ? "SMS" : "Email"}
+                    </label>
+                  ) ) }
+                </div>
+                { channels.includes( "sms" ) && hasRiderWithoutSmsConsent && (
+                  <p className="mt-3 text-sm text-muted-foreground">This passenger has not consented to SMS and will receive email only.</p>
+                ) }
+              </div>
+            </div>
+          </div>
+        ) : (
+        <div className="grid min-h-0 gap-8 overflow-y-auto px-8 pb-2 md:gap-10 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <section className="min-w-0">
             <Tabs value={audience} onValueChange={value => setAudience( value as "riders" | "chauffeurs" )}>
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="riders"><UserRound className="size-3.5" />Riders</TabsTrigger>
-                <TabsTrigger value="chauffeurs" disabled={session.role !== "admin"}><UsersRound className="size-3.5" />Chauffeurs</TabsTrigger>
+                <TabsTrigger value="riders"><UserRound />Riders</TabsTrigger>
+                <TabsTrigger value="chauffeurs" disabled={session.role !== "admin"}><UsersRound />Chauffeurs</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="relative mt-4">
-              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={event => setSearch( event.target.value )} placeholder={`Search ${ audience }`} className="pl-9" />
+              <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={search} onChange={event => setSearch( event.target.value )} placeholder={`Search ${ audience }`} className="pl-10" />
             </div>
 
-            <div className="mt-4 max-h-[380px] divide-y overflow-auto rounded-md border">
+            <div className="mt-4 max-h-[380px] -mx-3 overflow-auto">
               { audience === "riders" ? filteredRiders.map( rider => (
-                <label key={rider.reference} className="flex cursor-pointer items-start gap-3 px-3 py-3 hover:bg-muted/40">
+                <label key={rider.reference} className="flex cursor-pointer items-start gap-3.5 rounded-lg px-3 py-3 hover:bg-accent">
                   <Checkbox
                     className="mt-0.5"
                     checked={selectedRiders.includes( rider.reference )}
@@ -159,15 +244,15 @@ export function MessageComposer( {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{rider.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{rider.email}</span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground">
+                    <span className="block truncate text-sm text-muted-foreground">{rider.email}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">
                       {rider.reference} · {rider.date} {rider.time}
                       {!rider.smsConsented && " · No SMS consent"}
                     </span>
                   </span>
                 </label>
               ) ) : filteredChauffeurs.map( chauffeur => (
-                <label key={chauffeur.id} className="flex cursor-pointer items-start gap-3 px-3 py-3 hover:bg-muted/40">
+                <label key={chauffeur.id} className="flex cursor-pointer items-start gap-3.5 rounded-lg px-3 py-3 hover:bg-accent">
                   <Checkbox
                     className="mt-0.5"
                     checked={selectedChauffeurs.includes( chauffeur.id )}
@@ -177,7 +262,7 @@ export function MessageComposer( {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{chauffeur.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{chauffeur.email}</span>
+                    <span className="block truncate text-sm text-muted-foreground">{chauffeur.email}</span>
                   </span>
                 </label>
               ) ) }
@@ -187,17 +272,17 @@ export function MessageComposer( {
             </div>
           </section>
 
-          <section className="flex flex-col p-5">
+          <section className="flex flex-col">
             <div className="mb-4 flex items-center justify-between">
               <p className="text-sm font-medium">Message</p>
-              <span className="text-xs text-muted-foreground">{recipientCount} selected</span>
+              <span className="text-sm text-muted-foreground">{recipientCount} selected</span>
             </div>
             <div className="space-y-4">
               <Input value={subject} onChange={event => setSubject( event.target.value )} placeholder="Subject" />
-              <Textarea value={message} onChange={event => setMessage( event.target.value )} placeholder="Write a concise operational message" rows={9} />
+              <Textarea value={message} onChange={event => setMessage( event.target.value )} placeholder="Write a concise operational message" className="min-h-52" />
               <div>
-                <p className="mb-2 text-xs font-medium text-muted-foreground">Channels</p>
-                <div className="flex flex-wrap gap-4 text-sm">
+                <p className="mb-3 text-sm font-medium">Channels</p>
+                <div className="flex flex-wrap gap-6 text-sm">
                   { [ "in_app", "email", "sms" ].map( channel => (
                     <label key={channel} className="flex items-center gap-2">
                       <Checkbox
@@ -207,22 +292,23 @@ export function MessageComposer( {
                           checked ? [ ...current, channel ] : current.filter( value => value !== channel )
                         )}
                       />
-                      {channel === "in_app" ? "In-app" : channel.toUpperCase()}
+                      {channel === "in_app" ? "In-app" : channel === "sms" ? "SMS" : "Email"}
                     </label>
                   ) ) }
                 </div>
                 { channels.includes( "sms" ) && hasRiderWithoutSmsConsent && (
-                  <p className="mt-2 text-xs text-muted-foreground">Riders without SMS consent will receive email only.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">Riders without SMS consent will receive email only.</p>
                 ) }
               </div>
             </div>
           </section>
         </div>
+        )}
 
-        <DialogFooter className="border-t px-6 py-4">
+        <DialogFooter className="px-8 pt-6 pb-8">
           <Button variant="outline" onClick={() => onOpenChange( false )}>Cancel</Button>
           <Button onClick={send} disabled={sending || recipientCount === 0 || !subject || !message || !hasUsableChannel}>
-            <Send className="size-3.5" />{sending ? "Queueing..." : "Queue message"}
+            <Send />{sending ? "Queueing..." : "Queue message"}
           </Button>
         </DialogFooter>
       </DialogContent>

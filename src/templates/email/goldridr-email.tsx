@@ -52,37 +52,38 @@ async function contentFor(
 }
 
 const colors = {
-  black: "#050505",
-  surface: "#10100f",
-  surfaceRaised: "#1a1a18",
+  black: "#000000",
+  surface: "#0c0c0b",
+  surfaceRaised: "#141312",
   gold: "#c29e66",
-  ivory: "#f7f4ed",
-  softIvory: "#cdc9c0",
-  muted: "#aaa69d",
-  rule: "#3a3935",
-  paper: "#f7f7f5",
-  paperInk: "#171715",
-  paperMuted: "#6a6a65",
-  paperLabel: "#54544f",
-  paperReference: "#73736c",
+  ink: "#f5f2eb",
+  bodyText: "#d0cbc2",
+  muted: "#aaa398",
+  rule: "#34312c",
+  paper: "#141312",
+  paperInk: "#f5f2eb",
+  paperMuted: "#b8b1a6",
+  paperLabel: "#c29e66",
+  paperReference: "#aaa398",
+  accentInk: "#c29e66",
   headerGold: "#c29e66",
 };
 
 const type = {
-  body: "15px",
+  body: "16px",
   compact: "13px",
   micro: "11px",
   total: "21px",
-  display: "42px",
-  heading: "34px",
+  display: "34px",
+  heading: "38px",
 };
 const labelStyle = {
   color: colors.muted,
-  fontFamily: "Engravers Gothic BT, Arial, sans-serif",
-  fontSize: "10px",
-  fontWeight: "600",
-  letterSpacing: "1.6px",
-  lineHeight: "15px",
+  fontFamily: "GT Era Display, Arial, sans-serif",
+  fontSize: "12px",
+  fontWeight: "500",
+  letterSpacing: "1.2px",
+  lineHeight: "16px",
   margin: "0",
   textTransform: "uppercase" as const,
 };
@@ -91,27 +92,76 @@ function Detail({
   label,
   value,
   align = "left",
+  width,
 }: {
   label: string;
   value: string;
   align?: "left" | "right";
+  width?: string;
 }) {
   return (
-    <Column align={align} style={{ verticalAlign: "top" }}>
+    <Column align={align} style={{ verticalAlign: "top", ...(width ? { width } : {}) }}>
       <Text style={labelStyle}>{label}</Text>
       <Text
         style={{
-          color: colors.ivory,
-          fontFamily: "Epilogue, Arial, sans-serif",
+          color: colors.ink,
+          fontFamily: "GT Era Display, Arial, sans-serif",
           fontSize: type.body,
           fontWeight: "600",
           lineHeight: "22px",
           margin: "6px 0 0",
+          overflowWrap: "anywhere",
         }}
       >
         {value}
       </Text>
     </Column>
+  );
+}
+
+function ReturnTripSection({
+  trip,
+}: {
+  trip: NonNullable<NonNullable<EmailContent["booking"]>["returnTrip"]>;
+}) {
+  const cancelled = ["Cancelled", "Rejected"].includes(trip.statusLabel);
+  const route = [trip.pickup, trip.dropoff].filter(Boolean).join(" → ");
+  return (
+    <>
+      <Hr style={{ borderColor: colors.rule, margin: "0 22px", width: "auto" }} />
+      <Section style={{ padding: "22px" }}>
+        <Row>
+          <Column>
+            <Text style={{ ...labelStyle, color: colors.accentInk }}>Return leg</Text>
+          </Column>
+          {cancelled ? (
+            <Column align="right">
+              <Text style={labelStyle}>{trip.statusLabel}</Text>
+            </Column>
+          ) : null}
+        </Row>
+        <Row style={{ marginTop: "14px" }}>
+          <Detail label="Date" value={trip.date} width="62%" />
+          <Detail label="Pickup" value={trip.time} align="right" width="38%" />
+        </Row>
+        {route ? (
+          <Text
+            style={{
+              color: colors.bodyText,
+              fontFamily: "GT Era Display, Arial, sans-serif",
+              fontSize: "14px",
+              lineHeight: "22px",
+              margin: "14px 0 0",
+            }}
+          >
+            {route}
+          </Text>
+        ) : null}
+        {trip.flightNumber ? (
+          <Text style={{ ...labelStyle, margin: "10px 0 0" }}>Flight {trip.flightNumber}</Text>
+        ) : null}
+      </Section>
+    </>
   );
 }
 
@@ -132,11 +182,14 @@ function BookingCard({
     <Section
       style={{
         backgroundColor: colors.surfaceRaised,
-        marginTop: "32px",
+        border: `1px solid ${colors.rule}`,
+        overflow: "hidden",
+        marginTop: "36px",
       }}
     >
       <Section
         style={{
+          backgroundColor: "#1d1b18",
           borderBottom: `1px solid ${colors.rule}`,
           padding: "20px 22px",
         }}
@@ -144,26 +197,25 @@ function BookingCard({
         <Row>
           <Detail label="Reservation" value={booking.reference} />
           <Column align="right" style={{ verticalAlign: "bottom" }}>
-            <Text style={{ ...labelStyle, color: colors.gold }}>
+            <Text style={{ ...labelStyle, color: colors.accentInk }}>
               {booking.statusLabel}
             </Text>
           </Column>
         </Row>
       </Section>
       <Section style={{ padding: "24px 22px 20px" }}>
-        <Text style={{ ...labelStyle, color: colors.gold, margin: "0 0 20px" }}>
-          {booking.service}
+        <Text style={{ ...labelStyle, color: colors.accentInk, margin: "0 0 20px" }}>
+          {booking.leg ? `${booking.service} · ${booking.leg}` : booking.returnTrip ? `${booking.service} · Round trip` : booking.service}
         </Text>
+        {booking.returnTrip ? (
+          <Text style={{ ...labelStyle, margin: "0 0 12px" }}>Outbound leg</Text>
+        ) : null}
         <Row>
-          <Column style={{ width: "62%", verticalAlign: "top" }}>
-            <Detail label="Date" value={booking.date} />
-          </Column>
-          <Column align="right" style={{ width: "38%", verticalAlign: "top" }}>
-            <Detail label="Pickup" value={booking.time} align="right" />
-          </Column>
+          <Detail label="Date" value={booking.date} width="62%" />
+          <Detail label="Pickup" value={booking.time} align="right" width="38%" />
         </Row>
       </Section>
-      <Hr style={{ borderColor: colors.rule, margin: "0 22px" }} />
+      <Hr style={{ borderColor: colors.rule, margin: "0 22px", width: "auto" }} />
       <Section style={{ padding: "22px" }}>
         <Row>
           <Column style={{ verticalAlign: "top", width: "34px" }}>
@@ -179,8 +231,8 @@ function BookingCard({
             <Text style={labelStyle}>Pickup location</Text>
             <Text
               style={{
-                color: colors.softIvory,
-                fontFamily: "Epilogue, Arial, sans-serif",
+                color: colors.bodyText,
+                fontFamily: "GT Era Display, Arial, sans-serif",
                 fontSize: "14px",
                 lineHeight: "22px",
                 margin: "7px 0 0",
@@ -207,8 +259,8 @@ function BookingCard({
                 <Text style={labelStyle}>Destination</Text>
                 <Text
                   style={{
-                    color: colors.softIvory,
-                    fontFamily: "Epilogue, Arial, sans-serif",
+                    color: colors.bodyText,
+                    fontFamily: "GT Era Display, Arial, sans-serif",
                     fontSize: "14px",
                     lineHeight: "22px",
                     margin: "7px 0 0",
@@ -221,9 +273,10 @@ function BookingCard({
           </>
         ) : null}
       </Section>
+      {booking.returnTrip ? <ReturnTripSection trip={booking.returnTrip} /> : null}
       {details.length ? (
         <>
-          <Hr style={{ borderColor: colors.rule, margin: "0 22px" }} />
+          <Hr style={{ borderColor: colors.rule, margin: "0 22px", width: "auto" }} />
           <Section style={{ padding: "20px 22px" }}>
             <Row>
               {details.map(([label, value]) => (
@@ -234,8 +287,8 @@ function BookingCard({
                   <Text style={labelStyle}>{label}</Text>
                   <Text
                     style={{
-                      color: colors.ivory,
-                      fontFamily: "Epilogue, Arial, sans-serif",
+                      color: colors.ink,
+                      fontFamily: "GT Era Display, Arial, sans-serif",
                       fontSize: type.compact,
                       fontWeight: "600",
                       lineHeight: "20px",
@@ -252,13 +305,13 @@ function BookingCard({
       ) : null}
       {booking.notes ? (
         <>
-          <Hr style={{ borderColor: colors.rule, margin: "0 22px" }} />
+          <Hr style={{ borderColor: colors.rule, margin: "0 22px", width: "auto" }} />
           <Section style={{ padding: "20px 22px" }}>
             <Text style={labelStyle}>Special requests</Text>
             <Text
               style={{
-                color: colors.softIvory,
-                fontFamily: "Epilogue, Arial, sans-serif",
+                color: colors.bodyText,
+                fontFamily: "GT Era Display, Arial, sans-serif",
                 fontSize: "14px",
                 lineHeight: "22px",
                 margin: "7px 0 0",
@@ -271,26 +324,26 @@ function BookingCard({
       ) : null}
       {booking.estimate ? (
         <Section
-          style={{ backgroundColor: colors.paper, padding: "18px 22px" }}
+          style={{ backgroundColor: "#1d1b18", borderTop: `1px solid ${colors.rule}`, padding: "20px 22px" }}
         >
           <Row>
             <Column>
               <Text
                 style={{
                   color: colors.paperMuted,
-                  fontFamily: "Epilogue, Arial, sans-serif",
+                  fontFamily: "GT Era Display, Arial, sans-serif",
                   fontSize: "12px",
                   margin: 0,
                 }}
               >
-                Estimated total
+                {booking.estimateLabel || "Estimated total"}
               </Text>
             </Column>
             <Column align="right">
               <Text
                 style={{
                   color: colors.paperInk,
-                  fontFamily: "Epilogue, Arial, sans-serif",
+                  fontFamily: "GT Era Display, Arial, sans-serif",
                   fontSize: type.total,
                   fontWeight: "600",
                   letterSpacing: "-0.4px",
@@ -312,20 +365,17 @@ function RiderQrCode({ qr }: { qr: NonNullable<EmailContent["riderQr"]> }) {
     <Section
       style={{
         backgroundColor: colors.paper,
+        border: `1px dashed #554936`,
         marginTop: "28px",
-        padding: "26px 22px",
+        padding: "24px 22px",
         textAlign: "center",
       }}
     >
       <Text
         style={{
+          ...labelStyle,
           color: colors.paperLabel,
-          fontFamily: "Engravers Gothic BT, Arial, sans-serif",
-          fontSize: "10px",
-          fontWeight: "600",
-          letterSpacing: "1.6px",
           margin: "0 0 14px",
-          textTransform: "uppercase",
         }}
       >
         Your journey pass
@@ -337,15 +387,15 @@ function RiderQrCode({ qr }: { qr: NonNullable<EmailContent["riderQr"]> }) {
         <Img
           src={qr.imageUrl}
           alt={`QR code for booking ${qr.reference}`}
-          width="160"
-          height="160"
-          style={{ display: "block", margin: "0 auto" }}
+          width="136"
+          height="136"
+          style={{ display: "block", margin: "0 auto", backgroundColor: "#ffffff", padding: "10px" }}
         />
       </Link>
       <Text
         style={{
           color: colors.paperInk,
-          fontFamily: "Epilogue, Arial, sans-serif",
+          fontFamily: "GT Era Display, Arial, sans-serif",
           fontSize: type.compact,
           lineHeight: "20px",
           margin: "15px 0 0",
@@ -356,7 +406,7 @@ function RiderQrCode({ qr }: { qr: NonNullable<EmailContent["riderQr"]> }) {
       <Text
         style={{
           color: colors.paperReference,
-          fontFamily: "Epilogue, Arial, sans-serif",
+          fontFamily: "GT Era Display, Arial, sans-serif",
           fontSize: type.micro,
           letterSpacing: "0.5px",
           margin: "7px 0 0",
@@ -374,50 +424,61 @@ export function GoldridrEmail({ content }: { content: EmailContent }) {
   return (
     <Html lang="en">
       <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="dark" />
+        <meta name="supported-color-schemes" content="dark" />
+        <style>{`
+          @media only screen and (max-width: 480px) {
+            .email-body { padding: 0 !important; }
+            .email-content { padding: 28px 20px !important; }
+            .email-header { padding: 24px 20px !important; }
+            .email-heading { font-size: 30px !important; line-height: 36px !important; }
+            .email-footer { padding: 24px 20px !important; }
+            .email-tagline { display: none !important; }
+          }
+          a { overflow-wrap: anywhere; }
+        `}</style>
         <Font
-          fontFamily="Epilogue"
+          fontFamily="GT Era Display"
           fallbackFontFamily={["Arial", "Helvetica", "sans-serif"]}
           webFont={{
-            url: `${fontUrl}/Epilogue-Regular.woff2`,
+            url: `${fontUrl}/GT-Era-Display-Regular.woff2`,
             format: "woff2",
           }}
         />
         <Font
-          fontFamily="Engry"
-          fallbackFontFamily={["Georgia", "Times New Roman", "serif"]}
-          webFont={{ url: `${fontUrl}/engry.woff2`, format: "woff2" }}
-        />
-        <Font
-          fontFamily="Engravers Gothic BT"
+          fontFamily="GT Era Display"
+          fontWeight={700}
           fallbackFontFamily={["Arial", "Helvetica", "sans-serif"]}
-          webFont={{
-            url: `${fontUrl}/EngraversGothic-BT.woff2`,
-            format: "woff2",
-          }}
+          webFont={{ url: `${fontUrl}/GT-Era-Display-Bold.woff2`, format: "woff2" }}
         />
       </Head>
       <Preview>
         {content.preview || "GoldRidr private chauffeur service"}
       </Preview>
       <Body
+        className="email-body"
         style={{
           backgroundColor: colors.black,
-          fontFamily: "Epilogue, Arial, sans-serif",
+          fontFamily: "GT Era Display, Arial, sans-serif",
           margin: 0,
-          padding: "32px 12px",
+          padding: "40px 12px",
         }}
       >
         <Container
           style={{
             backgroundColor: colors.surface,
+            borderTop: `3px solid ${colors.gold}`,
             margin: "0 auto",
             maxWidth: "600px",
+            overflow: "hidden",
           }}
         >
           <Section
+            className="email-header"
             style={{
               backgroundColor: colors.black,
-              padding: "22px 28px",
+              padding: "30px 36px",
             }}
           >
             <Row>
@@ -430,51 +491,61 @@ export function GoldridrEmail({ content }: { content: EmailContent }) {
                   style={{ display: "block" }}
                 />
               </Column>
-              <Column align="right" style={{ verticalAlign: "middle" }}>
+              <Column className="email-tagline" align="right" style={{ verticalAlign: "middle" }}>
                 <Text style={{ ...labelStyle, color: colors.headerGold }}>
                   Private chauffeur service
                 </Text>
               </Column>
             </Row>
           </Section>
-          <Section style={{ padding: "40px 28px 36px" }}>
-            <Text
-              style={{
-                color: colors.gold,
-                fontFamily: "Engravers Gothic BT, Arial, sans-serif",
-                fontSize: "10px",
-                fontWeight: "600",
-                letterSpacing: "1.8px",
-                margin: "0 0 18px",
-                textTransform: "uppercase",
-              }}
-            >
-              Your journey, considered
-            </Text>
+          <Section className="email-content" style={{ padding: "40px 36px 36px" }}>
             <Heading
+              className="email-heading"
               style={{
-                color: colors.ivory,
-                fontFamily: "Epilogue, Arial, sans-serif",
+                color: colors.ink,
+                fontFamily: "GT Era Display, Arial, sans-serif",
                 fontSize: type.heading,
-                fontWeight: "600",
-                letterSpacing: "-1px",
-                lineHeight: "40px",
-                margin: "0 0 18px",
+                fontWeight: "400",
+                letterSpacing: "-0.025em",
+                lineHeight: "44px",
+                margin: "0 0 20px",
               }}
             >
               {content.heading || "GoldRidr"}
             </Heading>
             <Text
               style={{
-                color: colors.softIvory,
-                fontFamily: "Epilogue, Arial, sans-serif",
+                color: colors.bodyText,
+                fontFamily: "GT Era Display, Arial, sans-serif",
                 fontSize: type.body,
-                lineHeight: "25px",
+                fontWeight: "400",
+                lineHeight: "26px",
                 margin: 0,
+                whiteSpace: "pre-line",
               }}
             >
               {content.message}
             </Text>
+            {content.ctaUrl ? (
+              <Button
+                href={content.ctaUrl}
+                style={{
+                  backgroundColor: colors.gold,
+                  color: colors.black,
+                  display: "inline-block",
+                  fontFamily: "GT Era Display, Arial, sans-serif",
+                  fontSize: "12px",
+                  fontWeight: "500",
+                  letterSpacing: "0.6px",
+                  marginTop: "24px",
+                  padding: "16px 24px",
+                  textDecoration: "none",
+                  textTransform: "uppercase",
+                }}
+              >
+                {content.ctaLabel || "Open booking"}
+              </Button>
+            ) : null}
             {content.booking ? (
               <BookingCard booking={content.booking} assetUrl={assetUrl} />
             ) : null}
@@ -491,56 +562,37 @@ export function GoldridrEmail({ content }: { content: EmailContent }) {
                   <Text
                     key={label}
                     style={{
-                      color: colors.softIvory,
-                      fontFamily: "Epilogue, Arial, sans-serif",
+                      color: colors.bodyText,
+                      fontFamily: "GT Era Display, Arial, sans-serif",
                       fontSize: "14px",
                       lineHeight: "22px",
                       margin: "10px 0",
                     }}
                   >
-                    <strong style={{ color: colors.ivory, fontWeight: "600" }}>
+                    <strong style={{ color: colors.ink, fontWeight: "600" }}>
                       {label}
                     </strong>
-                    <span style={{ color: colors.gold }}> · </span>
+                    <span style={{ color: colors.accentInk }}> · </span>
                     {value}
                   </Text>
                 ))}
               </Section>
             ) : null}
             {content.riderQr ? <RiderQrCode qr={content.riderQr} /> : null}
-            {content.ctaUrl ? (
-              <Button
-                href={content.ctaUrl}
-                style={{
-                  backgroundColor: colors.gold,
-                  color: colors.black,
-                  display: "inline-block",
-                  fontFamily: "Engravers Gothic BT, Arial, sans-serif",
-                  fontSize: type.micro,
-                  fontWeight: "600",
-                  letterSpacing: "1.3px",
-                  marginTop: "28px",
-                  padding: "16px 20px",
-                  textDecoration: "none",
-                  textTransform: "uppercase",
-                }}
-              >
-                {content.ctaLabel || "Open booking"}
-              </Button>
-            ) : null}
+
           </Section>
           <Section
+            className="email-footer"
             style={{
-              backgroundColor: colors.surfaceRaised,
-              padding: "24px 28px",
+              backgroundColor: "#151412",
+              borderTop: `1px solid ${colors.rule}`,
+              padding: "28px 36px",
             }}
           >
             <Text
               style={{
-                color: colors.ivory,
-                fontFamily: "Epilogue, Arial, sans-serif",
-                fontSize: "12px",
-                fontWeight: "600",
+                ...labelStyle,
+                color: colors.headerGold,
                 margin: 0,
               }}
             >
@@ -548,9 +600,9 @@ export function GoldridrEmail({ content }: { content: EmailContent }) {
             </Text>
             <Text
               style={{
-                color: colors.muted,
-                fontFamily: "Epilogue, Arial, sans-serif",
-                fontSize: type.micro,
+                color: "#c1bbb0",
+                fontFamily: "GT Era Display, Arial, sans-serif",
+                fontSize: "12px",
                 lineHeight: "18px",
                 margin: "6px 0 0",
               }}

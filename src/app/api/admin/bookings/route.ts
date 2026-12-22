@@ -6,15 +6,16 @@ import { PastBookingTimeError } from "@/lib/booking-time";
 import {
   DiscountCodeError,
   deleteBooking,
-  getAllRides,
+  getAllBookings,
+  getBookingsForChauffeur,
   getRideByReference,
-  getRidesForChauffeur,
   updateBookingChauffeur,
   updateBookingSchedule,
   updateBookingStatus,
 } from "@/lib/pocketbase/repository";
 import { createPocketBaseBookingStatusUpdate } from "@/lib/pocketbase/notifications";
 import { bookingRecordToBookingData } from "@/lib/booking-data";
+import { legChargeCents, rideView, rideViews, type BookingLeg } from "@/lib/booking-legs";
 import { BookingRequestSchema, createBookingRequest, ReturnTimeError } from "@/lib/booking-create";
 import { BookingPricingSchema, type BookingPricingOverride } from "@/lib/booking-pricing";
 
@@ -107,12 +108,23 @@ export async function GET( req: Request ) {
       return NextResponse.json( { success: false, error: "Unauthenticated" }, { status: 401 } );
     }
     const bookings = session.role === "admin"
-      ? await getAllRides()
-      : await getRidesForChauffeur( session.chauffeurId! );
+      ? await getAllBookings()
+      : await getBookingsForChauffeur( session.chauffeurId! );
 
-    // Each leg of a round trip is listed as its own ride; `bookingReference` and `leg` tie it back to the booking.
-    const parsedBookings = bookings.map( ride => {
-      const booking = { ...ride, returnLeg: undefined, outboundStatus: undefined };
+    // Each leg of a round trip is listed as its own ride; `roundTrip` ties it back to the booking and the other leg.
+    const parsedBookings = bookings.flatMap( whole => rideViews( whole )
+      .filter( ride => session.role === "admin" || ride.chauffeurId === session.chauffeurId )
+      .map( ride => {
+      const leg: BookingLeg = ride.leg ?? "outbound";
+      const other = whole.returnLeg ? rideView( whole, leg === "return" ? "outbound" : "return" ) : undefined;
+      const roundTrip = other ? {
+        leg,
+        bookingReference: whole.reference,
+        legChargeCents: legChargeCents( whole, [ leg ] ),
+        totalCents: whole.quoteTotalCents || 0,
+        otherLeg: { reference: other.reference, leg: other.leg, date: other.date, time: other.time, status: other.status },
+      } : null;
+      const booking = { ...ride, returnLeg: undefined, outboundStatus: undefined, roundTrip };
       let tripDetailsObj = {};
       try {
         if ( booking.tripDetails ) {
@@ -125,7 +137,7 @@ export async function GET( req: Request ) {
         ...booking,
         tripDetails: tripDetailsObj
       };
-    } );
+    } ) );
 
     return NextResponse.json( {
       success: true,

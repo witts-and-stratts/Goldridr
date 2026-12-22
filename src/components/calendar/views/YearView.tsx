@@ -32,12 +32,16 @@ export function YearView() {
     const hasBlockout = blockoutDateSet.has(ds);
 
     return (
-      <button {...props} onClick={() => handleDayClick(day.date)}>
+      <button
+        {...props}
+        onClick={() => handleDayClick(day.date)}
+        className="relative flex size-full items-center justify-center rounded-md transition-colors hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+      >
         {children}
         {(hasEvent || hasBlockout) && (
           <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 flex items-center gap-px">
-            {hasBlockout && <span className="size-1 rounded-full bg-red-500 block" />}
-            {hasEvent    && <span className="size-1 rounded-full bg-blue-400 block" />}
+            {hasBlockout && <span className="size-1 rounded-full bg-destructive block" />}
+            {hasEvent    && <span className="size-1 rounded-full bg-brand block" />}
           </span>
         )}
       </button>
@@ -54,61 +58,29 @@ export function YearView() {
   };
 
   return (
-    <>
-      {/* ── Mobile / tablet: scrollable 1→2 col ─────────────────────────── */}
-      <div className="lg:hidden flex-1 min-h-0 overflow-y-auto p-3">
-        <div className="grid grid-cols-2 gap-3">
-          {months.map((month, i) => (
-            <div key={i} className="rounded-lg border border-border bg-card p-2">
-              <Calendar
-                {...sharedProps}
-                month={month}
-                className="w-full"
-                classNames={{
-                  months: "w-full",
-                  month: "w-full flex flex-col gap-1",
-                  month_caption: "flex items-center justify-center pb-1",
-                  caption_label: "text-xs font-semibold",
-                  weekdays: "flex",
-                  weekday: "text-[10px] text-muted-foreground/60 font-medium flex-1 text-center",
-                  week: "flex w-full mt-1",
-                  day: "relative flex-1 aspect-square p-0 text-center text-xs",
-                }}
-              />
-            </div>
-          ))}
-        </div>
+    <div className="flex-1 min-h-0 overflow-y-auto py-8">
+      <div className="grid gap-x-12 gap-y-10 px-1 sm:grid-cols-2 xl:grid-cols-3">
+        {months.map((month, i) => (
+          <Calendar
+            key={i}
+            {...sharedProps}
+            month={month}
+            className="w-full p-0 [--cell-size:--spacing(9)]"
+            classNames={{
+              nav: "hidden",
+              months: "w-full",
+              month: "w-full flex flex-col gap-3",
+              month_caption: "flex items-center pl-3",
+              caption_label: "font-display text-base font-normal",
+              weekdays: "flex",
+              weekday: "text-xs text-muted-foreground font-normal flex-1 text-center",
+              week: "flex w-full",
+              day: "relative flex-1 h-9 p-0 text-center text-sm tabular-nums",
+              today: "text-brand font-medium",
+            }}
+          />
+        ))}
       </div>
-
-      {/* ── Desktop: 4 × 3 grid filling available height ────────────────── */}
-      <div className="hidden lg:flex flex-1 min-h-0 overflow-hidden p-3 flex-col">
-        <div className="flex-1 min-h-0 grid grid-cols-4 grid-rows-3 gap-3">
-          {months.map((month, i) => (
-            <div
-              key={i}
-              className="flex flex-col rounded-lg border border-border bg-card min-h-0 overflow-hidden hover:border-border/60 transition-colors"
-            >
-              <Calendar
-                {...sharedProps}
-                month={month}
-                className="p-3 w-full h-full [--cell-size:clamp(20px,2.2cqmin,36px)]"
-                classNames={{
-                  months: "w-full h-full",
-                  month: "w-full h-full flex flex-col gap-1",
-                  month_caption: "flex items-center justify-center shrink-0 h-6",
-                  caption_label: "text-[clamp(10px,1.1cqw,13px)] font-semibold",
-                  weekdays: "flex",
-                  weekday: "text-[clamp(8px,0.9cqw,11px)] text-muted-foreground/60 font-medium flex-1 text-center",
-                  weeks: "flex-1 flex flex-col justify-around",
-                  week: "flex w-full",
-                  day: "relative flex-1 aspect-square p-0 text-center text-[clamp(9px,1cqw,13px)]",
-                  today: "bg-muted rounded-(--cell-radius)",
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

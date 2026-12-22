@@ -1,4 +1,5 @@
 import { BookingSummary } from '@/components/booking/BookingSummary';
+import type { BookingPricingOverride } from '@/lib/booking-pricing';
 import type {
   BookingServiceType,
   UnifiedBookingData,
@@ -13,6 +14,7 @@ type BookingReviewStepProps = {
   hourlyData?: HourlyData;
   flightDetails: FlightDetails | null;
   isDistanceLoading: boolean;
+  pricing?: BookingPricingOverride | null;
 };
 
 export function BookingReviewStep({
@@ -22,6 +24,7 @@ export function BookingReviewStep({
   hourlyData,
   flightDetails,
   isDistanceLoading,
+  pricing,
 }: BookingReviewStepProps) {
   return (
     <BookingSummary
@@ -31,6 +34,7 @@ export function BookingReviewStep({
       hourlyData={hourlyData}
       flightDetails={serviceType === 'airport' ? flightDetails : null}
       isDistanceLoading={isDistanceLoading}
+      pricing={pricing}
     />
   );
 }

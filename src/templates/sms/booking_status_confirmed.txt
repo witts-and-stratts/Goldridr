@@ -1,2 +1,3 @@
-{{ company.name }} update: booking {{ booking.reference }} is now {{ booking.statusLabel }}.
+{{ company.name }} update: booking {{ booking.reference }}{{ trip.legNote }} is now {{ booking.statusLabel }}.
+{{ returnTrip.summary }}
 Terminal: {{ trip.terminal }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookingData } from "@/types/booking";
+import type { BookingData, BookingLegData } from "@/types/booking";
 import { formatShortDate, formatTime, formatFullDate } from "@/lib/date-utils";
 import { getStatusColor, getStatusIcon } from "@/lib/booking-status";
 import { Maximize2, Plane, User } from "lucide-react";
@@ -30,6 +30,52 @@ const InfoField = ( { label, value, align = "left", size = "lg", capitalize }: I
     </span>
   </div>
 );
+
+const LegHeading = ( { label }: { label: string } ) => (
+  <span className="block px-5 pt-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">{ label }</span>
+);
+
+function ReturnTripSection( { trip, bookingStatus }: { trip: BookingLegData; bookingStatus: string } ) {
+  const { responses } = trip;
+  return (
+    <>
+      <LegHeading label="Return trip" />
+      <div className="p-5 pt-3 space-y-4">
+        <div className="flex justify-between">
+          <InfoField label="Date" value={ formatShortDate( trip.start ) } />
+          <InfoField label="Time" value={ formatTime( trip.start ) } align="right" />
+        </div>
+        { ( responses.flight_number || trip.status !== bookingStatus ) && (
+          <div className="flex justify-between">
+            { responses.flight_number ? <InfoField label="Flight" value={ responses.flight_number } /> : <span /> }
+            { trip.status !== bookingStatus && (
+              <div className={ `flex items-center gap-1.5 self-end px-3 py-1.5 rounded-full text-xs font-wide uppercase tracking-wider border ${ getStatusColor( trip.status ) }` }>
+                { getStatusIcon( trip.status ) }
+                <span>{ trip.status }</span>
+              </div>
+            ) }
+          </div>
+        ) }
+        <div className="flex flex-col gap-2">
+          { responses.pickup && (
+            <div>
+              <span className="block text-xs text-gray-500">Pickup Location</span>
+              <span className="font-normal text-white text-base">{ responses.pickup }</span>
+            </div>
+          ) }
+          { responses.pickup && responses.destination && <div className="border-t border-dashed border-gray-800" /> }
+          { responses.destination && (
+            <div>
+              <span className="block text-xs text-gray-500">Dropoff Location</span>
+              <span className="font-normal text-white text-base">{ responses.destination }</span>
+            </div>
+          ) }
+        </div>
+      </div>
+      <Divider />
+    </>
+  );
+}
 
 interface BookingCardProps {
   booking: BookingData;
@@ -66,6 +112,8 @@ export function BookingCard( { booking, routeMapUrl, onMapClick }: BookingCardPr
       </div>
 
       <Divider />
+
+      { booking.returnTrip && <LegHeading label="Outbound trip" /> }
 
       {/* Flight Section (if flight number exists) */ }
       { hasFlightNumber && (
@@ -189,21 +237,23 @@ export function BookingCard( { booking, routeMapUrl, onMapClick }: BookingCardPr
         </>
       ) }
 
+      { booking.returnTrip && <ReturnTripSection trip={ booking.returnTrip } bookingStatus={ status } /> }
+
       {/* Distance & Pricing */ }
       <div className="p-5 pt-4 space-y-3">
         <div className="flex justify-between">
           { responses?.estimated_distance && (
-            <InfoField label="Distance" value={ responses.estimated_distance } />
+            <InfoField label={ booking.returnTrip ? "Distance (each way)" : "Distance" } value={ responses.estimated_distance } />
           ) }
           { responses?.duration && (
-            <InfoField label="Duration" value={ responses.duration } align="right" />
+            <InfoField label={ booking.returnTrip ? "Duration (each way)" : "Duration" } value={ responses.duration } align="right" />
           ) }
         </div>
 
         { responses?.estimated_total && (
           <div className="border-t border-gray-800 pt-3 mt-3">
             <div className="flex justify-between items-end">
-              <span className="text-sm text-gray-400">Estimated Total</span>
+              <span className="text-sm text-gray-400">{ booking.returnTrip ? "Round Trip Total" : "Estimated Total" }</span>
               <span className="text-2xl font-bold text-[#D4AF37] font-wide">{ responses.estimated_total }</span>
             </div>
           </div>

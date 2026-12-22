@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, CheckCircle2, CircleAlert, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/admin-ui/badge";
+import { Status } from "@/components/admin-ui/status";
 import { Button } from "@/components/admin-ui/button";
 
 type NativeNotificationState = "checking" | "unsupported" | "blocked" | "disabled" | "enabled" | "error";
@@ -182,35 +181,27 @@ export function NativeNotificationSettings() {
             : "Off";
 
   return (
-    <section className="overflow-hidden rounded-lg border" aria-labelledby="native-notifications-title">
-      <div className="flex flex-col gap-5 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground" aria-hidden="true">
-            <Smartphone className="size-4" />
+    <section className="overflow-hidden rounded-xl border bg-card/40" aria-labelledby="native-notifications-title">
+      <div className="flex flex-wrap items-start justify-between gap-6 px-6 py-5">
+        <div className="min-w-0 flex-1 basis-72">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h2 id="native-notifications-title" className="font-display text-base leading-6">This device</h2>
+            <Status tone={active ? "success" : state === "blocked" || state === "error" ? "danger" : "neutral"} className="text-muted-foreground">{statusLabel}</Status>
           </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="native-notifications-title" className="text-sm font-semibold">Native notifications</h2>
-              <Badge variant="outline" className="gap-1.5">
-                {active ? <CheckCircle2 className="size-3 text-emerald-500" /> : state === "blocked" || state === "error" ? <CircleAlert className="size-3 text-destructive" /> : <BellRing className="size-3" />}
-                {statusLabel}
-              </Badge>
-            </div>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground" aria-live="polite">{detail}</p>
-          </div>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground" aria-live="polite">{detail}</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
           {active ? (
             <>
-              <Button type="button" size="sm" variant="outline" onClick={sendTest} disabled={busy !== null}>
+              <Button type="button" variant="outline" onClick={sendTest} disabled={busy !== null}>
                 {busy === "test" ? "Sending…" : "Send test"}
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={disable} disabled={busy !== null}>
+              <Button type="button" variant="ghost" onClick={disable} disabled={busy !== null}>
                 {busy === "disable" ? "Disabling…" : "Disable"}
               </Button>
             </>
           ) : (
-            <Button type="button" size="sm" onClick={enable} disabled={busy !== null || [ "checking", "unsupported", "blocked" ].includes( state )}>
+            <Button type="button" onClick={enable} disabled={busy !== null || [ "checking", "unsupported", "blocked" ].includes( state )}>
               {busy === "enable" ? "Enabling…" : state === "error" ? "Try again" : "Enable on this device"}
             </Button>
           )}

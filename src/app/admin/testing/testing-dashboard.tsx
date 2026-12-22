@@ -1,24 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  AlertTriangle,
   Check,
+  Copy,
   ExternalLink,
+  Inbox,
   Loader2,
   Mail,
   MessageSquareText,
+  MoreHorizontal,
   RefreshCw,
   Send,
   Trash2,
+  X,
 } from "lucide-react";
-import { Badge } from "@/components/admin-ui/badge";
 import { Button } from "@/components/admin-ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin-ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/admin-ui/dropdown-menu";
+import { Page, PageHeader } from "@/components/admin-ui/page";
+import { cn } from "@/lib/utils";
+import { DataTable, DataTableColumnHeader, facetFilter, type DataTableColumnDef } from "@/components/admin-ui/data-table";
 import { Input } from "@/components/admin-ui/input";
-import { Separator } from "@/components/admin-ui/separator";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/admin-ui/table";
+import { Status, type StatusTone } from "@/components/admin-ui/status";
 import { Textarea } from "@/components/ui/textarea";
 
 interface SmsMessage {
@@ -39,10 +44,37 @@ interface TestingDashboardProps {
   smsTransport: string;
 }
 
-function statusVariant( status: string ) {
-  if ( status === "delivered" || status === "sent" ) return "default";
-  if ( status === "failed" || status === "undelivered" ) return "destructive";
-  return "outline";
+function statusTone( status: string ): StatusTone {
+  if ( status === "delivered" || status === "sent" ) return "success";
+  if ( status === "failed" || status === "undelivered" ) return "danger";
+  return "neutral";
+}
+
+const copyText = ( text: string, label: string ) =>
+  navigator.clipboard.writeText( text ).then( () => toast.success( `${ label } copied` ), () => toast.error( `Unable to copy ${ label.toLowerCase() }` ) );
+
+function Panel( { icon: Icon, title, description, className, bodyClassName, children }: { icon: React.ComponentType<{ className?: string }>; title: string; description?: React.ReactNode; className?: string; bodyClassName?: string; children: React.ReactNode } ) {
+  return (
+    <section className={ cn( "overflow-hidden rounded-xl border bg-card/40", className ) }>
+      <header className="flex items-center gap-3 border-b px-6 py-4">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/12 text-brand"><Icon className="size-4" /></span>
+        <div className="min-w-0">
+          <h2 className="font-display text-base leading-6">{ title }</h2>
+          { description ? <p className="text-xs text-muted-foreground">{ description }</p> : null }
+        </div>
+      </header>
+      <div className={ cn( "p-6", bodyClassName ) }>{ children }</div>
+    </section>
+  );
+}
+
+function Fact( { label, children }: { label: string; children: React.ReactNode } ) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{ label }</dt>
+      <dd className="mt-0.5 break-words">{ children }</dd>
+    </div>
+  );
 }
 
 export function TestingDashboard( { mailpitUrl, emailTransport, smsTransport }: TestingDashboardProps ) {
@@ -52,7 +84,7 @@ export function TestingDashboard( { mailpitUrl, emailTransport, smsTransport }: 
   const [ clearing, setClearing ] = useState( false );
   const [ testTo, setTestTo ] = useState( "+17135550123" );
   const [ testFrom, setTestFrom ] = useState( "+17135550000" );
-  const [ testBody, setTestBody ] = useState( "GoldRidrtest SMS from the local mock." );
+  const [ testBody, setTestBody ] = useState( "Goldridr test SMS from the local mock." );
 
   const load = async () => {
     try {
@@ -134,155 +166,132 @@ export function TestingDashboard( { mailpitUrl, emailTransport, smsTransport }: 
     }
   };
 
+  const statusOptions = Array.from( new Set( messages.map( message => message.status ) ) ).map( status => ( { value: status, label: status.charAt( 0 ).toUpperCase() + status.slice( 1 ) } ) );
+
+  const columns: DataTableColumnDef<SmsMessage>[] = [
+    {
+      id: "status",
+      accessorFn: message => message.status,
+      filterFn: facetFilter,
+      header: ( { column } ) => <DataTableColumnHeader column={ column } title="Status" />,
+      cell: ( { row } ) => <Status tone={ statusTone( row.original.status ) } className="capitalize">{ row.original.status }</Status>,
+    },
+    {
+      id: "to",
+      accessorFn: message => message.to,
+      header: ( { column } ) => <DataTableColumnHeader column={ column } title="To" />,
+      meta: { className: "tabular-nums" },
+    },
+    {
+      id: "body",
+      accessorFn: message => message.body,
+      enableSorting: false,
+      header: "Body",
+      meta: { className: "w-full max-w-0 min-w-56 truncate" },
+      cell: ( { row } ) => <span title={ row.original.body }>{ row.original.body }</span>,
+    },
+    {
+      id: "created",
+      accessorFn: message => new Date( message.dateCreated ).getTime(),
+      header: ( { column } ) => <DataTableColumnHeader column={ column } title="Created" />,
+      meta: { className: "text-muted-foreground" },
+      cell: ( { row } ) => format( new Date( row.original.dateCreated ), "MMM d, h:mm a" ),
+    },
+    {
+      id: "actions",
+      enableSorting: false,
+      header: () => null,
+      cell: ( { row } ) => {
+        const message = row.original;
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={ `Actions for SMS to ${ message.to }` }>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={ () => updateStatus( message.sid, "delivered" ) }><Check /> Mark delivered</DropdownMenuItem>
+              <DropdownMenuItem onClick={ () => updateStatus( message.sid, "failed" ) }><X /> Mark failed</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={ () => void copyText( message.body, "Message" ) }><Copy /> Copy message</DropdownMenuItem>
+              <DropdownMenuItem onClick={ () => void copyText( message.to, "Number" ) }><Copy /> Copy number</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      },
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Testing bench</p>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight">Mailpit and SMS mock tools</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Email delivery goes to Mailpit. SMS delivery can be routed to the local Twilio mock so you can exercise the entire notification flow without external spend.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={ load } disabled={ loading }>
-            { loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" /> }
-            Refresh
+    <Page>
+      <PageHeader
+        title="Testing"
+        description="Email goes to Mailpit and SMS to a local Twilio mock, so you can run the whole notification flow without spending anything."
+        actions={<>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh" title="Refresh" onClick={ load } disabled={ loading }>
+            { loading ? <Loader2 className="animate-spin" /> : <RefreshCw /> }
           </Button>
           <Button variant="destructive" onClick={ clearMessages } disabled={ clearing }>
-            { clearing ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" /> }
+            { clearing ? <Loader2 className="animate-spin" /> : <Trash2 /> }
             Clear SMS
           </Button>
-        </div>
-      </header>
+        </>}
+      />
 
-      <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Mail className="size-4" />
-                Mailpit
-              </CardTitle>
-              <CardDescription>Local SMTP inbox for email testing.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                <p className="font-medium">Transport</p>
-                <p className="mt-1 text-muted-foreground">{emailTransport}</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                <p className="font-medium">Web UI</p>
-                <a className="mt-1 inline-flex items-center gap-1 text-primary hover:underline" href={ mailpitUrl } target="_blank" rel="noreferrer">
+          <Panel icon={ Mail } title="Mailpit" description="Local inbox for test email.">
+            <dl className="divide-y text-sm [&>div]:py-3 [&>div:first-child]:pt-0 [&>div:last-child]:pb-0">
+              <Fact label="Transport">{emailTransport}</Fact>
+              <Fact label="Web UI">
+                <a className="inline-flex items-center gap-1.5 text-brand underline-offset-4 hover:underline" href={ mailpitUrl } target="_blank" rel="noreferrer">
                   {mailpitUrl}
                   <ExternalLink className="size-3.5" />
                 </a>
-              </div>
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                <p className="font-medium">SMTP</p>
-                <p className="mt-1 text-muted-foreground">127.0.0.1:1025</p>
-              </div>
-            </CardContent>
-          </Card>
+              </Fact>
+              <Fact label="SMTP">127.0.0.1:1025</Fact>
+            </dl>
+          </Panel>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageSquareText className="size-4" />
-                Twilio mock
-              </CardTitle>
-              <CardDescription>Queue fake SMS messages into PocketBase and inspect status changes here.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                <p className="font-medium">Transport</p>
-                <p className="mt-1 text-muted-foreground">{smsTransport}</p>
-              </div>
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
-                <p className="font-medium">API</p>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">/api/admin/testing/sms</p>
-              </div>
-              <div className="grid gap-3">
-                <label className="grid gap-1 text-sm">
-                  <span className="text-muted-foreground">To</span>
+          <Panel icon={ MessageSquareText } title="Twilio mock" description={ `Send a test SMS · transport: ${ smsTransport }` }>
+              <div className="grid gap-5">
+                <label className="grid gap-2 text-sm font-medium">
+                  <span>To</span>
                   <Input value={ testTo } onChange={ e => setTestTo( e.target.value ) } placeholder="+17135550123" />
                 </label>
-                <label className="grid gap-1 text-sm">
-                  <span className="text-muted-foreground">From</span>
+                <label className="grid gap-2 text-sm font-medium">
+                  <span>From</span>
                   <Input value={ testFrom } onChange={ e => setTestFrom( e.target.value ) } placeholder="+17135550000" />
                 </label>
-                <label className="grid gap-1 text-sm">
-                  <span className="text-muted-foreground">Body</span>
+                <label className="grid gap-2 text-sm font-medium">
+                  <span>Body</span>
                   <Textarea value={ testBody } onChange={ e => setTestBody( e.target.value ) } rows={ 5 } />
                 </label>
                 <Button onClick={ sendMessage } disabled={ sending }>
-                  { sending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" /> }
+                  { sending ? <Loader2 className="animate-spin" /> : <Send /> }
                   Queue mock SMS
                 </Button>
               </div>
-            </CardContent>
-          </Card>
+          </Panel>
         </div>
 
-        <Card className="overflow-hidden">
-          <CardHeader>
-            <CardTitle className="text-base">Mock SMS inbox</CardTitle>
-            <CardDescription>Messages created by the worker or sent through the test form.</CardDescription>
-          </CardHeader>
-          <Separator />
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Status</TableHead>
-                <TableHead>To</TableHead>
-                <TableHead>Body</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              { loading ? (
-                <TableRow>
-                  <TableCell colSpan={ 5 }>
-                    <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-                      <Loader2 className="size-4 animate-spin" />
-                      Loading messages
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : messages.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={ 5 }>
-                    <div className="flex flex-col items-center gap-2 py-16 text-center text-muted-foreground">
-                      <AlertTriangle className="size-6" />
-                      <p className="text-sm font-medium">No mock SMS yet</p>
-                      <p className="max-w-sm text-xs">Queue a test SMS or run the notification worker in mock mode to populate this table.</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : messages.map( message => (
-                <TableRow key={ message.sid }>
-                  <TableCell>
-                    <Badge variant={ statusVariant( message.status ) } className="gap-1">
-                      { message.status === "delivered" ? <Check className="size-3" /> : null }
-                      { message.status }
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{ message.to }</TableCell>
-                  <TableCell className="max-w-[28rem] truncate">{ message.body }</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{ new Date( message.dateCreated ).toLocaleString() }</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={ () => updateStatus( message.sid, "delivered" ) }>Mark delivered</Button>
-                      <Button size="sm" variant="outline" onClick={ () => updateStatus( message.sid, "failed" ) }>Mark failed</Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) ) }
-            </TableBody>
-          </Table>
-        </Card>
+        <Panel icon={ Inbox } title="Mock SMS inbox" description="Messages the app sent while SMS is mocked." bodyClassName="px-6 pt-5 pb-6">
+          <DataTable
+            columns={ columns }
+            data={ messages }
+            loading={ loading }
+            getRowId={ message => message.sid }
+            searchText={ message => `${ message.to } ${ message.from } ${ message.body }` }
+            searchPlaceholder="Search number or message"
+            facets={ [ { columnId: "status", title: "Status", options: statusOptions } ] }
+            initialSorting={ [ { id: "created", desc: true } ] }
+            noun="messages"
+            emptyTitle="No mock SMS yet"
+            emptyDescription="Queue a test SMS, or run the notification worker in mock mode."
+          />
+        </Panel>
       </div>
-    </div>
+    </Page>
   );
 }

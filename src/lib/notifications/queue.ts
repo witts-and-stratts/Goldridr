@@ -60,7 +60,8 @@ function mapDelivery( record: RecordModel ): NotificationDeliveryRecord {
 export class PocketBaseNotificationQueue implements NotificationQueue {
   async claim( limit = 20, leaseMs = 60_000 ): Promise<NotificationDeliveryRecord[]> {
     const pb = getPocketBaseClient();
-    const now = new Date().toISOString();
+    // A Date lets the SDK format it the way PocketBase stores dates; an ISO string sorts after same-day values and claims future deliveries early.
+    const now = new Date();
     const candidates = await pb.collection( pocketBaseCollections.deliveries ).getList( 1, Math.min( limit, 100 ), {
       filter: pb.filter(
         "(status = 'pending' || status = 'processing') && nextAttemptAt <= {:now} && (leaseExpiresAt = '' || leaseExpiresAt <= {:now})",

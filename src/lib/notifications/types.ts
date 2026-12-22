@@ -35,6 +35,12 @@ export interface NotificationDeliveryRecord {
   templateSnapshot: string | null;
 }
 
+export interface EmailAttachment {
+  filename: string;
+  content: Uint8Array;
+  contentType?: string;
+}
+
 export interface RenderedEmail {
   from: string;
   replyTo?: string;
@@ -44,6 +50,7 @@ export interface RenderedEmail {
   text: string;
   tags?: Record<string, string>;
   idempotencyKey: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface EmailSendResult {

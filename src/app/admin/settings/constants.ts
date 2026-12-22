@@ -1,4 +1,5 @@
 import type { AdminSettingsState } from "./types";
+import { defaultCustomerNotificationSettings } from "@/lib/customer-notification-events";
 import {
   Bell,
   CircleDollarSign,
@@ -6,10 +7,12 @@ import {
   Mail,
   MessageSquareText,
   Plane,
+  Repeat,
   Settings2,
 } from "lucide-react";
 
 export const EMPTY_SETTINGS: AdminSettingsState = {
+  customerNotifications: defaultCustomerNotificationSettings(),
   bookingBufferMinutes: "30",
   airportPickupOffsetMinutes: "0",
   airportDropoffOffsetMinutes: "120",
@@ -66,10 +69,12 @@ export const NOTIFICATION_CHANNELS = [
 export const SETTINGS_SECTIONS = [
   { key: "general", label: "General", description: "Dispatch and links", icon: Settings2 },
   { key: "email", label: "Email", description: "Sender identity", icon: Mail },
-  { key: "pricing", label: "Pricing", description: "Rates and discounts", icon: CircleDollarSign },
+  { key: "pricing", label: "Pricing", description: "Per-mile and hourly rates", icon: CircleDollarSign },
+  { key: "roundTrips", label: "Round trips", description: "Return-leg discount", icon: Repeat },
   { key: "airport", label: "Airport", description: "Pickup and drop-off offsets", icon: Plane },
   { key: "payments", label: "Payments", description: "Checkout and providers", icon: CreditCard },
-  { key: "notifications", label: "Notifications", description: "Channels and devices", icon: Bell },
+  { key: "customerMessages", label: "Customer messages", description: "Emails and texts to riders", icon: MessageSquareText },
+  { key: "notifications", label: "My notifications", description: "Your channels and devices", icon: Bell },
 ] as const;
 
 export type SettingsSectionKey = ( typeof SETTINGS_SECTIONS )[number]["key"];

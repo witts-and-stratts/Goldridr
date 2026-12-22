@@ -7,35 +7,45 @@ import { Toaster } from "@/components/ui/sonner";
 
 const inter = Inter( { subsets: [ 'latin' ], variable: '--font-inter' } );
 
-const epilogue = localFont( {
+const gtEraDisplay = localFont( {
   src: [
     {
-      path: "./fonts/Epilogue-Light.woff2",
+      path: "./fonts/GT-Era-Display-Thin.woff2",
+      weight: "100",
+      style: "normal",
+    },
+    {
+      path: "./fonts/GT-Era-Display-Light.woff2",
       weight: "300",
       style: "normal",
     },
     {
-      path: "./fonts/Epilogue-Regular.woff2",
+      path: "./fonts/GT-Era-Display-Regular.woff2",
       weight: "400",
       style: "normal",
     },
     {
-      path: "./fonts/Epilogue-Medium.woff2",
+      path: "./fonts/GT-Era-Display-Medium.woff2",
       weight: "500",
       style: "normal",
     },
     {
-      path: "./fonts/Epilogue-SemiBold.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "./fonts/Epilogue-Bold.woff2",
+      path: "./fonts/GT-Era-Display-Bold.woff2",
       weight: "700",
       style: "normal",
     },
+    {
+      path: "./fonts/GT-Era-Display-Heavy.woff2",
+      weight: "800",
+      style: "normal",
+    },
+    {
+      path: "./fonts/GT-Era-Display-Black.woff2",
+      weight: "900",
+      style: "normal",
+    },
   ],
-  variable: "--font-epilogue",
+  variable: "--font-gt-era-display",
 } );
 
 // Configure local fonts - Expecting files in /src/app/fonts/
@@ -82,7 +92,7 @@ export default function RootLayout( {
       {/* Browser extensions such as Grammarly add attributes to <body> before hydration. */}
       <body
         suppressHydrationWarning
-        className={ `${ epilogue.variable } ${ engry.variable } ${ engravers.variable } antialiased font-sans` }
+        className={ `${ gtEraDisplay.variable } ${ engry.variable } ${ engravers.variable } antialiased font-sans` }
       >
         <BookingOverlayWrapper>
           { children }

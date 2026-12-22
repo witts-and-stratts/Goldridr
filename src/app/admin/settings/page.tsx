@@ -10,6 +10,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
 import { Button } from "@/components/admin-ui/button";
+import { Page, PageHeader } from "@/components/admin-ui/page";
 import { Separator } from "@/components/admin-ui/separator";
 import { Badge } from "@/components/admin-ui/badge";
 import {
@@ -55,6 +56,12 @@ import {
   type SettingsSectionKey,
 } from "./constants";
 import { NativeNotificationSettings } from "./components/native-notification-settings";
+import {
+  CUSTOMER_NOTIFICATION_EVENTS,
+  normalizeCustomerNotificationSettings,
+  type CustomerChannel,
+  type CustomerNotificationEvent,
+} from "@/lib/customer-notification-events";
 
 const TIMEZONE_LABEL_DATE = new Date();
 
@@ -148,7 +155,7 @@ function ProviderMark({ icons }: { icons: SimpleIcon[] }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-9 min-w-9 items-center justify-center gap-1 rounded-md border bg-background px-2 text-foreground"
+      className="flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg bg-accent px-2 text-foreground"
     >
       {icons.map((icon) => (
         <svg
@@ -194,7 +201,7 @@ function PaymentMethodToggle({
   return (
     <Field
       orientation="horizontal"
-      className="min-h-11 rounded-md border px-3 py-3"
+      className="py-1.5"
     >
       <Checkbox
         id={id}
@@ -224,7 +231,7 @@ function BookingProcessorToggle({
     <Field
       orientation="horizontal"
       data-disabled={disabled || undefined}
-      className="min-h-14 rounded-md border px-3 py-3"
+      className="py-1.5"
     >
       <Checkbox
         id={id}
@@ -312,7 +319,7 @@ function CredentialField({
       id={name.toLowerCase()}
       label={label}
       headerExtra={
-        <span className="break-all font-mono text-[9px] text-muted-foreground">
+        <span className="break-all font-mono text-xs text-muted-foreground">
           {name}
         </span>
       }
@@ -374,13 +381,13 @@ function ProviderConfiguration({
   const ready = missing.length === 0;
   const webhookUrl = `${appUrl.replace(/\/$/, "")}${configuration.webhookPath}`;
   return (
-    <div className="px-5 py-5">
+    <div className="py-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 gap-3">
           <ProviderMark icons={provider.icons} />
           <div className="min-w-0">
             <h3 className="text-sm font-medium">{provider.label} connection</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {provider.description}
             </p>
           </div>
@@ -415,7 +422,7 @@ function ProviderConfiguration({
           </dd>
         </div>
       </dl>
-      <div className="mt-4 rounded-md bg-muted/40 px-3 py-3">
+      <div className="mt-6">
         <p className="text-xs font-medium">Resolved credentials</p>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
           {Object.entries(configuration.credentials).map(
@@ -449,23 +456,44 @@ function SaveBar({
   onSave: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 px-5 py-5">
-      <Button size="sm" onClick={onSave} disabled={status === "saving"}>
+    <div className="flex flex-wrap items-center gap-4">
+      <Button onClick={onSave} disabled={status === "saving"}>
         {status === "saving" ? "Saving…" : "Save settings"}
       </Button>
       {status === "saved" && (
-        <span className="text-xs text-muted-foreground" aria-live="polite">
+        <span className="text-sm text-muted-foreground" aria-live="polite">
           {message}
         </span>
       )}
       {status === "error" && (
         <span
-          className="max-w-2xl whitespace-pre-line text-xs text-destructive"
+          className="max-w-2xl whitespace-pre-line text-sm text-destructive"
           role="alert"
         >
           {message}
         </span>
       )}
+    </div>
+  );
+}
+
+function RoundTripDiscountExample({ percent }: { percent: number }) {
+  const valid = Number.isFinite(percent) && percent >= 0 && percent <= 100;
+  const legCents = 10000;
+  const discountCents = valid ? Math.round((legCents * 2 * percent) / 100) : 0;
+  const money = (cents: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+  return (
+    <div className="rounded-xl bg-card p-5 text-sm">
+      <p className="text-xs text-muted-foreground">
+        Example
+      </p>
+      <dl className="mt-3 grid gap-2">
+        <div className="flex justify-between"><dt>Outbound leg</dt><dd className="tabular-nums">{money(legCents)}</dd></div>
+        <div className="flex justify-between"><dt>Return leg</dt><dd className="tabular-nums">{money(legCents)}</dd></div>
+        <div className="flex justify-between text-muted-foreground"><dt>Round trip discount{valid ? ` (${percent}%)` : ""}</dt><dd className="tabular-nums">−{money(discountCents)}</dd></div>
+        <div className="flex justify-between border-t pt-3 font-medium"><dt>Customer pays</dt><dd className="tabular-nums">{money(legCents * 2 - discountCents)}</dd></div>
+      </dl>
     </div>
   );
 }
@@ -482,19 +510,15 @@ function SettingsCard({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-lg border">
-      <div className="bg-muted/30 px-5 py-4">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-      </div>
-      <Separator />
-      {children}
-      {footer && (
-        <>
-          <Separator />
-          {footer}
-        </>
-      )}
+    <section className="overflow-hidden rounded-xl border bg-card/40">
+      <header className="border-b px-6 py-4">
+        <h2 className="font-display text-base leading-6">{title}</h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          {description}
+        </p>
+      </header>
+      <div className="p-6">{children}</div>
+      {footer ? <div className="border-t px-6 py-4">{footer}</div> : null}
     </section>
   );
 }
@@ -553,6 +577,9 @@ export default function SettingsPage() {
       airportDropoffOffsetMinutes: String(
         settingsData.airportDropoffOffsetMinutes ??
           EMPTY_SETTINGS.airportDropoffOffsetMinutes,
+      ),
+      customerNotifications: normalizeCustomerNotificationSettings(
+        settingsData.customerNotifications,
       ),
       notificationTimezone:
         settingsData.notificationTimezone ||
@@ -687,11 +714,16 @@ export default function SettingsPage() {
         !Number.isFinite(hourly) ||
         hourly < 0 ||
         !Number.isFinite(hourlyRate) ||
-        hourlyRate < 0 ||
+        hourlyRate < 0
+          ? "Rates must be zero or more."
+          : "",
+      ],
+      [
+        "roundTrips",
         !Number.isFinite(roundTripDiscountPercent) ||
         roundTripDiscountPercent < 0 ||
         roundTripDiscountPercent > 100
-          ? "Rates must be zero or more and the round trip discount 0–100%."
+          ? "The round trip discount must be between 0% and 100%."
           : "",
       ],
       [
@@ -735,6 +767,7 @@ export default function SettingsPage() {
           bookingBufferMinutes: minutes,
           airportPickupOffsetMinutes: airportPickupOffset,
           airportDropoffOffsetMinutes: airportDropoffOffset,
+          customerNotifications: settings.customerNotifications,
           notificationTimezone: settings.notificationTimezone.trim(),
           appUrl: settings.appUrl.trim(),
           emailFromName: settings.emailFromName.trim(),
@@ -831,27 +864,38 @@ export default function SettingsPage() {
     if (settingsMessage) setSettingsMessage("");
   };
 
-  const updateField = (key: keyof AdminSettingsState, value: string) => {
+  const updateCustomerNotification = (
+    event: CustomerNotificationEvent,
+    channel: CustomerChannel,
+    enabled: boolean,
+  ) => {
+    setSettings((current) => ({
+      ...current,
+      customerNotifications: {
+        ...current.customerNotifications,
+        [event]: { ...current.customerNotifications[event], [channel]: enabled },
+      },
+    }));
+    if (settingsStatus !== "idle") setSettingsStatus("idle");
+    if (settingsMessage) setSettingsMessage("");
+  };
+
+  const updateField = (key: Exclude<keyof AdminSettingsState, "customerNotifications">, value: string) => {
     setSettings((current) => ({ ...current, [key]: value }));
     if (settingsStatus !== "idle") setSettingsStatus("idle");
     if (settingsMessage) setSettingsMessage("");
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <header className="mb-8">
-        <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Configure dispatch behavior and securely managed provider credentials.
-        </p>
-      </header>
+    <Page>
+      <PageHeader title="Settings" description="Dispatch behaviour, pricing, and the services Goldridr connects to." />
 
-      <div className="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-0">
         <nav
           aria-label="Settings sections"
-          className="-mx-6 overflow-x-auto px-6 lg:mx-0 lg:overflow-visible lg:px-0"
+          className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:overflow-visible lg:border-r lg:px-0 lg:pr-6"
         >
-          <ul className="flex min-w-max gap-1 lg:sticky lg:top-6 lg:min-w-0 lg:flex-col">
+          <ul className="flex min-w-max gap-0.5 lg:sticky lg:top-6 lg:min-w-0 lg:flex-col">
             {SETTINGS_SECTIONS.map((section) => {
               const active = section.key === activeSection;
               return (
@@ -860,19 +904,14 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setActiveSection(section.key)}
                     aria-current={active ? "page" : undefined}
-                    className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                    className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm whitespace-nowrap transition-colors ${
                       active
-                        ? "bg-muted font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                        ? "bg-accent text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <section.icon className="size-4 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block">{section.label}</span>
-                      <span className="hidden text-xs font-normal text-muted-foreground lg:block">
-                        {section.description}
-                      </span>
-                    </span>
+                    {section.label}
                   </button>
                 </li>
               );
@@ -880,7 +919,7 @@ export default function SettingsPage() {
           </ul>
         </nav>
 
-        <div className="min-w-0">
+        <div className="min-w-0 max-w-4xl lg:pl-10">
           {activeSection === "general" && (
             <div className="grid gap-4">
               <SettingsCard
@@ -894,7 +933,7 @@ export default function SettingsPage() {
                   />
                 }
               >
-                <div className="grid gap-4 px-5 py-5 md:grid-cols-2">
+                <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
                   <SuperField
                     type="number"
                     label="Booking buffer minutes"
@@ -953,7 +992,7 @@ export default function SettingsPage() {
                   />
                 }
               >
-                <div className="grid gap-4 px-5 py-5 md:grid-cols-2">
+                <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
                   <SuperField
                     type="text"
                     label="Email from name"
@@ -991,7 +1030,7 @@ export default function SettingsPage() {
             <div className="grid gap-4">
               <SettingsCard
                 title="Pricing"
-                description="Per-mile rates, hourly fare and round trip discount used in quotes."
+                description="Per-mile rates and the hourly fare used in quotes."
                 footer={
                   <SaveBar
                     status={settingsStatus}
@@ -1000,7 +1039,7 @@ export default function SettingsPage() {
                   />
                 }
               >
-                <div className="grid gap-4 px-5 py-5 md:grid-cols-2">
+                <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
                   <SuperField
                     type="number"
                     label="Airport price per mile"
@@ -1041,9 +1080,27 @@ export default function SettingsPage() {
                       updateField("hourlyRate", event.target.value)
                     }
                   />
+                </div>
+              </SettingsCard>
+            </div>
+          )}
+          {activeSection === "roundTrips" && (
+            <div className="grid gap-4">
+              <SettingsCard
+                title="Round trip discount"
+                description="Taken off the combined fare of both legs when a customer books a return trip. Set it to 0 to charge both legs in full."
+                footer={
+                  <SaveBar
+                    status={settingsStatus}
+                    message={settingsMessage}
+                    onSave={saveSettings}
+                  />
+                }
+              >
+                <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
                   <SuperField
                     type="number"
-                    label="Round trip discount (%)"
+                    label="Discount (%)"
                     min={0}
                     max={100}
                     step="0.5"
@@ -1054,6 +1111,10 @@ export default function SettingsPage() {
                         event.target.value,
                       )
                     }
+                    description="Applies to new round trip quotes and bookings. Existing bookings keep the discount they were booked with."
+                  />
+                  <RoundTripDiscountExample
+                    percent={Number(settings.roundTripDiscountPercent)}
                   />
                 </div>
               </SettingsCard>
@@ -1072,7 +1133,7 @@ export default function SettingsPage() {
                   />
                 }
               >
-                <div className="grid gap-4 px-5 py-5 md:grid-cols-2">
+                <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
                   <SuperField
                     type="number"
                     label="Pickup offset (minutes)"
@@ -1120,7 +1181,7 @@ export default function SettingsPage() {
                   />
                 }
               >
-                <div className="grid gap-4 px-5 py-5 md:grid-cols-2">
+                <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
                   <SuperField
                     type="number"
                     label="Payment hold minutes"
@@ -1139,16 +1200,15 @@ export default function SettingsPage() {
                     setProviderTab(value as ProviderTab)
                   }
                 >
-                  <div className="overflow-x-auto border-b px-5">
+                  <div className="overflow-x-auto pt-10">
                     <TabsList
                       aria-label="Payment providers"
-                      className="h-auto min-w-max justify-start rounded-none bg-transparent p-0"
+                      className="min-w-max"
                     >
                       {PAYMENT_PROVIDERS.map((provider) => (
                         <TabsTrigger
                           key={provider.key}
                           value={provider.key}
-                          className="gap-2 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                         >
                           <ProviderTabIcon icons={provider.icons} />
                           {provider.label}
@@ -1156,7 +1216,6 @@ export default function SettingsPage() {
                       ))}
                       <TabsTrigger
                         value="zelle"
-                        className="gap-2 rounded-none border-b-2 border-transparent px-4 py-3 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                       >
                         <ProviderTabIcon icons={[siZelle]} />
                         Zelle
@@ -1180,7 +1239,7 @@ export default function SettingsPage() {
                         value={provider.key}
                         className="mt-0"
                       >
-                        <div className="border-b px-5 py-4">
+                        <div className="py-5">
                           <BookingProcessorToggle
                             processor={BOOKING_PROCESSORS[0]}
                             checked={settings.enabledProcessors.includes(
@@ -1197,13 +1256,13 @@ export default function SettingsPage() {
                         </div>
                         {settings.enabledProcessors.includes(processor) ? (
                           <>
-                            <div className="px-5 py-5">
+                            <div className="py-5">
                               <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div>
-                                  <h3 className="text-sm font-semibold">
+                                  <h3 className="font-display text-base">
                                     {provider.label} checkout
                                   </h3>
-                                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                  <p className="mt-0.5 text-sm text-muted-foreground">
                                     Configure the customer methods handled by{" "}
                                     {provider.label}.
                                   </p>
@@ -1282,7 +1341,7 @@ export default function SettingsPage() {
                   })}
 
                   <TabsContent value="paypal" className="mt-0">
-                    <div className="border-b px-5 py-4">
+                    <div className="py-5">
                       <BookingProcessorToggle
                         processor={BOOKING_PROCESSORS[1]}
                         checked={settings.enabledProcessors.includes("paypal")}
@@ -1297,13 +1356,13 @@ export default function SettingsPage() {
                     </div>
                     {settings.enabledProcessors.includes("paypal") ? (
                       <>
-                        <div className="px-5 py-5">
+                        <div className="py-5">
                           <div className="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                              <h3 className="text-sm font-semibold">
+                              <h3 className="font-display text-base">
                                 PayPal / Venmo checkout
                               </h3>
-                              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                              <p className="mt-0.5 text-sm text-muted-foreground">
                                 Venmo appears only when PayPal reports that the
                                 customer and device are eligible.
                               </p>
@@ -1376,7 +1435,7 @@ export default function SettingsPage() {
                   </TabsContent>
 
                   <TabsContent value="zelle" className="mt-0">
-                    <div className="border-b px-5 py-4">
+                    <div className="py-5">
                       <BookingProcessorToggle
                         processor={BOOKING_PROCESSORS[2]}
                         checked={settings.enabledProcessors.includes("zelle")}
@@ -1390,13 +1449,13 @@ export default function SettingsPage() {
                       />
                     </div>
                     {settings.enabledProcessors.includes("zelle") ? (
-                      <div className="px-5 py-5">
+                      <div className="py-5">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div>
-                            <h3 className="text-sm font-semibold">
+                            <h3 className="font-display text-base">
                               Zelle manual verification
                             </h3>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                            <p className="mt-0.5 text-sm text-muted-foreground">
                               Customers submit their transfer reference for
                               staff approval.
                             </p>
@@ -1456,39 +1515,82 @@ export default function SettingsPage() {
               </SettingsCard>
             </div>
           )}
-          {activeSection === "notifications" && (
+          {activeSection === "customerMessages" && (
             <div className="grid gap-4">
-              <NativeNotificationSettings />
-              <section className="overflow-hidden rounded-lg border">
-                <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,72px)] items-end gap-3 bg-muted/30 px-5 py-4">
-                  <div>
-                    <h2 className="text-sm font-semibold">
-                      Channel preferences
-                    </h2>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Choose where each kind of update should reach you.
-                    </p>
+              <SettingsCard
+                title="Customer messages"
+                description="Choose which automatic emails and texts riders receive. Texts only go to riders who agreed to SMS. Messages you send by hand are not affected."
+                footer={
+                  <SaveBar
+                    status={settingsStatus}
+                    message={settingsMessage}
+                    onSave={saveSettings}
+                  />
+                }
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_repeat(2,64px)] items-end gap-3 pb-3 text-xs text-muted-foreground">
+                  <span>Event</span>
+                  <span className="text-center">Email</span>
+                  <span className="text-center">SMS</span>
+                </div>
+                {CUSTOMER_NOTIFICATION_EVENTS.map((event) => (
+                  <div
+                    key={event.key}
+                    className="grid grid-cols-[minmax(0,1fr)_repeat(2,64px)] items-center gap-3 border-t py-4"
+                  >
+                    <div className="pr-4">
+                      <p className="text-sm font-medium">{event.label}</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {event.description}
+                      </p>
+                    </div>
+                    {(["email", "sms"] as const).map((channel) => (
+                      <div key={channel} className="flex justify-center">
+                        {(event.channels as readonly CustomerChannel[]).includes(channel) ? (
+                          <Checkbox
+                            aria-label={`${event.label} by ${channel === "sms" ? "SMS" : "email"}`}
+                            checked={settings.customerNotifications[event.key][channel]}
+                            onCheckedChange={(checked) =>
+                              updateCustomerNotification(event.key, channel, checked === true)
+                            }
+                          />
+                        ) : (
+                          <span className="text-xs text-muted-foreground/50" aria-hidden="true">—</span>
+                        )}
+                      </div>
+                    ))}
                   </div>
+                ))}
+              </SettingsCard>
+            </div>
+          )}
+          {activeSection === "notifications" && (
+            <div className="grid gap-6">
+              <NativeNotificationSettings />
+              <SettingsCard
+                title="Channel preferences"
+                description="Choose where each kind of update should reach you."
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,72px)] items-end gap-3 pb-3">
+                  <span />
                   {NOTIFICATION_CHANNELS.map((channel) => (
                     <div key={channel.value} className="text-center">
-                      <channel.icon className="mx-auto mb-1 size-3.5 text-muted-foreground" />
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {channel.label}
                       </span>
                     </div>
                   ))}
                 </div>
-                <Separator />
                 {NOTIFICATION_CATEGORIES.map((category) => {
                   const preference = preferenceFor(category.value);
                   return (
                     <div
                       key={category.value}
-                      className="grid grid-cols-[minmax(0,1fr)_repeat(3,72px)] items-center gap-3 border-b px-5 py-5 last:border-b-0"
+                      className="grid grid-cols-[minmax(0,1fr)_repeat(3,72px)] items-center gap-3 border-t py-4"
                     >
                       <div className="pr-6">
                         <p className="text-sm font-medium">{category.label}</p>
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        <p className="mt-0.5 text-sm text-muted-foreground">
                           {category.description}
                         </p>
                       </div>
@@ -1513,11 +1615,11 @@ export default function SettingsPage() {
                     </div>
                   );
                 })}
-              </section>
+              </SettingsCard>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

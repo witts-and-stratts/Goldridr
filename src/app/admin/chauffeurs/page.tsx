@@ -4,8 +4,9 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { qk } from "@/lib/query-keys";
-import { User, RefreshCw, Loader2, Clock, Plus } from "lucide-react";
+import { User, RefreshCw, Loader2, Plus, AlertCircle } from "lucide-react";
 import { Button } from "@/components/admin-ui/button";
+import { EmptyState, Page, PageHeader } from "@/components/admin-ui/page";
 import { Input } from "@/components/admin-ui/input";
 import { Card, CardContent } from "@/components/admin-ui/card";
 import { Skeleton } from "@/components/admin-ui/skeleton";
@@ -24,7 +25,7 @@ import { DeleteChauffeurDialog } from "./components/delete-chauffeur-dialog";
 
 export default function ChauffeursPage() {
   const queryClient = useQueryClient();
-  const { chauffeurs: rawChauffeurs } = useAdmin();
+  const { chauffeurs: rawChauffeurs, chauffeursLoading } = useAdmin();
   const chauffeurs = rawChauffeurs as AdminChauffeur[];
 
   const { data: bookingsData, isPending: bookingsPending } = useQuery({
@@ -49,7 +50,7 @@ export default function ChauffeursPage() {
 
   const vehicles = vehiclesData ?? [];
   const bookings = bookingsData ?? [];
-  const loading = bookingsPending;
+  const loading = bookingsPending || chauffeursLoading;
 
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; email: string } | null>(null);
@@ -225,27 +226,23 @@ export default function ChauffeursPage() {
   const pendingUnassigned = bookings.filter((b) => !b.chauffeurId && b.status === "pending");
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
-
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Chauffeurs</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{chauffeurs.length} registered driver{chauffeurs.length !== 1 ? "s" : ""}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => {
+    <Page>
+      <PageHeader
+        title="Chauffeurs"
+        description={loading ? "Loading chauffeurs" : `${chauffeurs.length} chauffeur${chauffeurs.length !== 1 ? "s" : ""}`}
+        actions={<>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh" title="Refresh" onClick={() => {
             queryClient.invalidateQueries({ queryKey: qk.chauffeurs() });
             queryClient.invalidateQueries({ queryKey: qk.bookings() });
           }} disabled={loading}>
-            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-            Refresh
+            {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
           </Button>
-          <Button size="sm" onClick={() => setAddOpen(true)}>
-            <Plus className="size-3.5" />
+          <Button onClick={() => setAddOpen(true)}>
+            <Plus />
             Add chauffeur
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
       <input
         ref={avatarInputRef}
@@ -263,27 +260,22 @@ export default function ChauffeursPage() {
       />
 
       {!loading && pendingUnassigned.length > 0 && (
-        <Card className="border-yellow-500/30 bg-yellow-500/5">
-          <CardContent className="p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Clock className="size-4 text-yellow-500 shrink-0" />
-              <div>
-                <p className="text-sm font-medium">{pendingUnassigned.length} pending booking{pendingUnassigned.length !== 1 ? "s" : ""} unassigned</p>
-                <p className="text-xs text-muted-foreground">These pending bookings have no chauffeur assigned yet</p>
-              </div>
-            </div>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/admin/bookings?status=pending&assignment=unassigned">Assign now</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-brand-soft px-6 py-4">
+          <p className="flex items-center gap-2.5 text-sm">
+            <AlertCircle className="size-4 shrink-0 text-brand" aria-hidden="true" />
+            {pendingUnassigned.length} pending booking{pendingUnassigned.length !== 1 ? "s have" : " has"} no chauffeur yet.
+          </p>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/admin/bookings?status=pending&assignment=unassigned">Assign now</Link>
+          </Button>
+        </div>
       )}
 
       {loading ? (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid gap-5 lg:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <Card key={i}>
-              <CardContent className="p-6 space-y-3">
+              <CardContent className="space-y-4 p-(--surface-pad)">
                 <Skeleton className="h-10 w-10 rounded-full" />
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-3 w-48" />
@@ -292,14 +284,9 @@ export default function ChauffeursPage() {
           ))}
         </div>
       ) : chauffeurs.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 flex flex-col items-center gap-3 text-muted-foreground">
-            <User className="size-10 opacity-30" />
-            <p className="text-sm">No chauffeurs registered</p>
-          </CardContent>
-        </Card>
+        <EmptyState icon={<User />} title="No chauffeurs yet">Add your first driver to start assigning rides.</EmptyState>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid gap-5 lg:grid-cols-2">
           {chauffeurs.map((c) => (
             <ChauffeurCard
               key={c.id}
@@ -407,6 +394,6 @@ export default function ChauffeursPage() {
         </DialogContent>
       </Dialog>
 
-    </div>
+    </Page>
   );
 }

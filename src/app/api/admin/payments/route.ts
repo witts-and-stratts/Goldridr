@@ -10,6 +10,29 @@ import {
   updatePayment,
 } from "@/lib/pocketbase/repository";
 import { bookingCharges, isLegActive, rideView } from "@/lib/booking-legs";
+import { getBookingByReference } from "@/lib/pocketbase/repository";
+import { createPocketBaseBookingStatusUpdate, createPocketBasePaymentStatusUpdate } from "@/lib/pocketbase/notifications";
+import { cancelPaymentReminder, paymentForId } from "@/lib/payments/repository";
+
+/**
+ * Manually recorded payments go through the same notifications as online ones:
+ * an admin alert plus the rider's receipt (or failure/refund message), and the
+ * booking confirmation when recording the payment confirmed the booking.
+ */
+async function notifyRecordedPayment( id: number, previousStatus: string | null, bookingStatusBefore: string | null ) {
+  try {
+    const payment = await paymentForId( id );
+    if ( !payment || payment.status === previousStatus ) return;
+    const booking = await getBookingByReference( payment.bookingReference );
+    if ( booking && booking.status !== bookingStatusBefore ) {
+      if ( booking.status === "confirmed" ) await cancelPaymentReminder( booking.reference );
+      await createPocketBaseBookingStatusUpdate( booking );
+    }
+    await createPocketBasePaymentStatusUpdate( payment, booking );
+  } catch ( error ) {
+    console.error( `Unable to send notifications for recorded payment ${ id }`, error );
+  }
+}
 
 const PaymentStatus = z.enum( [ "pending", "awaiting_verification", "paid", "refunded", "failed", "expired" ] );
 const PaymentMethod = z.enum( [ "card", "zelle", "cash", "bank_transfer", "other" ] );
@@ -81,7 +104,9 @@ export async function POST( request: Request ) {
       );
     }
 
+    const bookingStatusBefore = ( await getBookingByReference( parsed.data.bookingReference ) )?.status ?? null;
     const payment = await createPayment( parsed.data );
+    await notifyRecordedPayment( payment.id, null, bookingStatusBefore );
     return NextResponse.json( { success: true, payment }, { status: 201 } );
   } catch ( error: unknown ) {
     const message = error instanceof Error ? error.message : "Failed to create payment";
@@ -108,9 +133,12 @@ export async function PATCH( request: Request ) {
     }
 
     const { id, ...updates } = parsed.data;
+    const before = await paymentForId( id );
+    const bookingStatusBefore = before ? ( await getBookingByReference( before.bookingReference ) )?.status ?? null : null;
     if ( !await updatePayment( id, updates ) ) {
       return NextResponse.json( { success: false, error: "Payment not found" }, { status: 404 } );
     }
+    await notifyRecordedPayment( id, before?.status ?? null, bookingStatusBefore );
     return NextResponse.json( { success: true } );
   } catch ( error: unknown ) {
     const message = error instanceof Error ? error.message : "Failed to update payment";

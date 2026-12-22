@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { FileText, Mail, MessageSquareText, RotateCcw, Save, Search, History, Pencil, X, Maximize2, Minimize2 } from "lucide-react";
-import { Badge } from "@/components/admin-ui/badge";
 import { Button } from "@/components/admin-ui/button";
 import { Input } from "@/components/admin-ui/input";
 import {
@@ -530,7 +529,7 @@ export function TemplatesDashboard( { templates: initial }: { templates: Templat
             <p className="mt-1 font-medium">{ preview.email.subject }</p>
             { preview.email.preview ? <p className="mt-2 text-xs text-muted-foreground">Preview: { preview.email.preview }</p> : null }
           </div>
-          <iframe title={ `Email preview: ${ selected.label }` } srcDoc={ preview.email.html } sandbox="" className={ styles.frame } />
+          <iframe title={ `Email preview: ${ selected.label }` } srcDoc={ preview.email.html } sandbox="allow-same-origin" className={ styles.frame } />
         </>
       ) : null }
       { selected.channel === "sms" && preview?.sms ? (
@@ -553,9 +552,6 @@ export function TemplatesDashboard( { templates: initial }: { templates: Templat
         <div className={ styles.detailHeaderRow }>
           <h2 className={ styles.detailTitle }>{ selected.label }</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={ selected.source === "override" ? "default" : "outline" } className="font-mono text-xs">
-              { selected.source === "override" ? "Custom" : "Default" }
-            </Badge>
             { selected.channel === "pdf" ? (
               <Button asChild size="sm" variant="outline">
                 <a href={ `/api/admin/templates/pdf?template=${ selected.templateId }` } target="_blank" rel="noreferrer">Open</a>
@@ -571,24 +567,25 @@ export function TemplatesDashboard( { templates: initial }: { templates: Templat
             ) : null }
             <span className="hidden lg:inline-flex">
               <Button
-                size="sm"
-                variant="outline"
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground"
                 onClick={ () => setExpanded( value => !value ) }
-                title={ expanded ? "Collapse to list" : "Expand to full width" }
+                title={ expanded ? "Show the template list" : "Expand to full width" }
+                aria-label={ expanded ? "Show the template list" : "Expand to full width" }
               >
-                { expanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" /> }
-                { expanded ? "Collapse" : "Expand" }
+                { expanded ? <Minimize2 /> : <Maximize2 /> }
               </Button>
             </span>
           </div>
         </div>
-        <p className={ styles.detailMeta }>{ channelMeta.label } · { selected.templateId }</p>
+        <p className={ styles.detailMeta }>{ selected.source === "override" ? "Custom" : "Default" } { channelMeta.label === "Email" ? "email" : channelMeta.label } template</p>
         <p className={ styles.detailDescription }>{ selected.description }</p>
         <div className={ cn( styles.metaRow, "mt-2" ) }>
           <span>Revision { selected.revision }</span>
           { selected.updatedBy ? <span>Edited by { selected.updatedBy }</span> : null }
           { selected.updatedAt ? <span>{ formatTemplateTimestamp( selected.updatedAt ) }</span> : null }
-          { selected.sourceUpdatedAt ? <span>Applied { formatTemplateTimestamp( selected.sourceUpdatedAt ) }</span> : null }
+          { selected.sourceUpdatedAt && formatTemplateTimestamp( selected.sourceUpdatedAt ) !== ( selected.updatedAt && formatTemplateTimestamp( selected.updatedAt ) ) ? <span>Applied { formatTemplateTimestamp( selected.sourceUpdatedAt ) }</span> : null }
         </div>
       </div>
 
@@ -671,8 +668,8 @@ export function TemplatesDashboard( { templates: initial }: { templates: Templat
         </div>
       ) : (
         <div className={ styles.detailPane }>
-          { error ? <div className={ cn( styles.errorNotice, "m-5" ) }>{ error }</div> : null }
-          { notice ? <div className={ cn( styles.notice, "m-5" ) }>{ notice }</div> : null }
+          { error ? <div className={ cn( styles.errorNotice, "mx-6 mb-5 md:mx-8" ) }>{ error }</div> : null }
+          { notice ? <div className={ cn( styles.notice, "mx-6 mb-5 md:mx-8" ) }>{ notice }</div> : null }
           { previewPane }
         </div>
       ) }
@@ -725,6 +722,7 @@ export function TemplatesDashboard( { templates: initial }: { templates: Templat
                 title={ item.label }
               >
                 <item.icon className="size-4" />
+                <span className="sr-only xl:not-sr-only">{ item.label }</span>
                 { counts[ item.value ] > 0 ? (
                   <span className={ styles.sidebarBadge }>{ counts[ item.value ] }</span>
                 ) : null }
@@ -786,13 +784,13 @@ export function TemplatesDashboard( { templates: initial }: { templates: Templat
         <SheetContent side="right" className={ styles.sheetContent }>
           <SheetTitle className="sr-only">Template</SheetTitle>
           <SheetDescription className="sr-only">Selected template preview and editor.</SheetDescription>
-          <div className="flex flex-col gap-4 p-5">{ detail }</div>
+          <div className="flex flex-col gap-4 py-6">{ detail }</div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={ historyOpen } onOpenChange={ setHistoryOpen }>
         <SheetContent side="right" className={ styles.sheetContent }>
-          <div className="p-5">
+          <div className="p-7">
             <SheetTitle>Revision history</SheetTitle>
             <SheetDescription>{ selected ? `${ selected.label } (${ selected.templateId })` : "" }</SheetDescription>
             { revisions.length ? (

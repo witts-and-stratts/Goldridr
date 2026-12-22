@@ -17,11 +17,11 @@ function CalendarShell({ sidebarContent, className }: { sidebarContent?: React.R
   const { view, sidebarOpen } = useCalendar();
 
   return (
-    <div className={cn("flex flex-col h-full min-h-0 overflow-hidden bg-background rounded-lg border border-border", className)}>
+    <div className={cn("flex flex-col h-full min-h-0 overflow-hidden", className)}>
       <CalendarToolbar />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="relative flex flex-1 min-h-0 overflow-hidden border-t border-border">
         {sidebarOpen && <CalendarSidebar extraContent={sidebarContent} />}
-        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+        <div className="flex-1 min-w-0 min-h-0 overflow-hidden flex flex-col">
           {view === "day"    && <DayView />}
           {view === "week"   && <WeekView />}
           {view === "month"  && <MonthView />}

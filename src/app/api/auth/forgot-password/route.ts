@@ -1,3 +1,6 @@
+import { GoldridrEmail } from "@/templates/email/goldridr-email";
+import { render } from "@react-email/render";
+import { createElement } from "react";
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { createPocketBasePasswordResetToken, getPocketBaseChauffeurByEmail } from "@/lib/pocketbase/operations";
@@ -23,27 +26,20 @@ export async function POST( request: Request ) {
         const config = await getEmailConfig();
         const from = `${ config.fromName } <${ config.fromAddress }>`;
         const transport = await createEmailTransport();
+        const resetContent = {
+          appUrl: baseUrl, ctaUrl: resetUrl, subject: "Reset your GoldRidr password", preview: "Your password reset link expires in one hour.",
+          heading: "Reset your password",
+          message: `Hi ${chauffeur.name}, we received a request to reset your GoldRidr password. Use the button below to choose a new password. This link expires in one hour.`,
+          ctaLabel: "Reset password", footerNote: "If you did not request this, you can safely ignore this email.",
+        };
+        const resetElement = createElement(GoldridrEmail, { content: resetContent });
+        const [html, text] = await Promise.all([render(resetElement), render(resetElement, { plainText: true })]);
         await transport.send( {
           from,
           to: [ chauffeur.email ],
-          subject: "Reset your GoldRidrpassword",
-          html: `
-            <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#0a0a0a;color:#fff">
-              <h2 style="margin:0 0 8px;font-size:20px;color:#b99a56">Reset your password</h2>
-              <p style="margin:0 0 24px;color:#aaa;font-size:14px">
-                Hi ${ chauffeur.name }, we received a request to reset your GoldRidrpassword.
-                Click the button below — this link expires in 1&nbsp;hour.
-              </p>
-              <a href="${ resetUrl }"
-                 style="display:inline-block;padding:12px 24px;background:#b99a56;color:#000;text-decoration:none;font-weight:600;font-size:14px">
-                Reset password
-              </a>
-              <p style="margin:24px 0 0;color:#555;font-size:12px">
-                If you didn't request this, you can safely ignore this email.
-              </p>
-            </div>
-          `,
-          text: `Reset your GoldRidrpassword\n\nHi ${ chauffeur.name },\n\nClick the link below to reset your password (expires in 1 hour):\n\n${ resetUrl }\n\nIf you didn't request this, ignore this email.`,
+          subject: resetContent.subject,
+          html,
+          text,
           idempotencyKey: randomUUID(),
         } );
         await transport.close();

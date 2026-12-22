@@ -1,9 +1,8 @@
 "use client";
-import { Car, PencilLine, Trash2 } from "lucide-react";
+import { PencilLine, Trash2 } from "lucide-react";
 import { Button } from "@/components/admin-ui/button";
-import { Badge } from "@/components/admin-ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/admin-ui/card";
-import { Separator } from "@/components/admin-ui/separator";
+import { Status } from "@/components/admin-ui/status";
+import { Card, CardTitle, CardDescription } from "@/components/admin-ui/card";
 import type { Vehicle } from "../types";
 
 export function VehicleCard({
@@ -18,48 +17,28 @@ export function VehicleCard({
   onDelete: () => void;
 }) {
   return (
-    <Card className="hover:border-border/80 transition-colors">
-      <CardHeader className="pb-3">
-        <div className="flex items-center gap-3">
-          <div className="size-10 rounded-full bg-secondary flex items-center justify-center">
-            <Car className="size-5 text-muted-foreground" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <CardTitle className="text-base truncate">
-              {[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ")}
-            </CardTitle>
-            <CardDescription className="truncate">{vehicle.plate ?? "No plate"}</CardDescription>
-          </div>
+    <Card className="flex flex-col gap-6 p-(--surface-pad)">
+      <div className="min-w-0">
+        <CardTitle className="truncate">
+          {[vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(" ")}
+        </CardTitle>
+        <CardDescription className="truncate">
+          {[vehicle.colour, vehicle.plate ?? "No plate"].filter(Boolean).join(", ")}
+        </CardDescription>
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-3">
+        <Status tone={assignedTo ? "success" : "neutral"} className="min-w-0 text-muted-foreground">
+          <span className="truncate">{assignedTo ? assignedTo.name ?? "Assigned" : "Unassigned"}</span>
+        </Status>
+        <div className="-mr-2 flex shrink-0 text-muted-foreground">
+          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label="Edit vehicle" title="Edit vehicle">
+            <PencilLine />
+          </Button>
+          <Button variant="ghost" size="icon-sm" className="hover:text-destructive" onClick={onDelete} aria-label="Delete vehicle" title="Delete vehicle">
+            <Trash2 />
+          </Button>
         </div>
-      </CardHeader>
-      <Separator />
-      <CardContent className="pt-4 space-y-3">
-        {vehicle.colour && (
-          <p className="text-xs text-muted-foreground">{vehicle.colour}</p>
-        )}
-        <div className="flex items-center justify-between">
-          {assignedTo ? (
-            <Badge variant="outline" className="text-xs">
-              {assignedTo.name ?? "Assigned"}
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="text-xs">Unassigned</Badge>
-          )}
-          <div className="flex gap-1.5">
-            <Button variant="outline" size="icon" className="size-9" onClick={onEdit}>
-              <PencilLine className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-9 text-muted-foreground hover:text-destructive"
-              onClick={onDelete}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </div>
-        </div>
-      </CardContent>
+      </div>
     </Card>
   );
 }

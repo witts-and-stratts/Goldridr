@@ -26,7 +26,7 @@ Discreet, precise, luxurious. Old-money chauffeur service energy: quiet confiden
 1. **Restraint is the luxury.** Gold appears rarely and deliberately; neutrals carry the surface. If a screen feels decorated, it's wrong.
 2. **Sharp by design.** The zero-radius system is identity, not omission. Keep edges crisp; avoid softening into generic rounded UI.
 3. **State at a glance.** Ops staff scan constantly: booking status, chauffeur assignment, schedule conflicts must read instantly without opening anything.
-4. **Typography does the talking.** Epilogue for working text, the wide Engravers face for moments of identity. Hierarchy through scale and weight, not boxes and borders.
+4. **Typography does the talking.** GT Era Display for working text, the wide Engravers face for moments of identity. Hierarchy through scale and weight, not boxes and borders.
 5. **Calm under load.** Dense days should not produce dense-feeling screens; rhythm and whitespace keep the admin composed even when the calendar is full.
 
 ## Accessibility & Inclusion

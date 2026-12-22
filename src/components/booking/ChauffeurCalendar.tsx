@@ -1,7 +1,6 @@
 "use client";
 
-import { MapPin, User } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { RoundTripBadge } from "@/components/booking/RoundTripBadge";
 import { Calendar } from "@/components/calendar";
 import type { CalendarEvent, CalendarBlockout, CalendarFilterGroup } from "@/components/calendar";
 
@@ -11,6 +10,8 @@ export interface Booking {
   date: string; time: string; duration: number;
   name: string; email: string; phone?: string; notes?: string;
   status: string; chauffeurId?: string | null;
+  /** Set on each leg of a round trip; both legs share the booking id. */
+  leg?: "outbound" | "return";
   tripDetails: Record<string, string | number | boolean | null | undefined>;
   createdAt: string;
 }
@@ -32,10 +33,10 @@ interface ChauffeurCalendarProps {
 
 // ── Filter groups (mirrors old CATEGORIES) ────────────────────────────────────
 const FILTER_GROUPS: CalendarFilterGroup[] = [
-  { key: "airport", label: "Airport Transfers", color: "bg-blue-500"   },
-  { key: "hourly",  label: "Hourly Charters",   color: "bg-purple-500" },
-  { key: "city",    label: "City Transfers",     color: "bg-amber-500"  },
-  { key: "blocked", label: "Blocked Slots",      color: "bg-red-500"    },
+  { key: "airport", label: "Airport transfers", color: "bg-info" },
+  { key: "hourly",  label: "Hourly charters", color: "bg-plum" },
+  { key: "city",    label: "City transfers", color: "bg-brand" },
+  { key: "blocked", label: "Blocked times", color: "bg-destructive" },
 ];
 
 // ── Mapping helpers ────────────────────────────────────────────────────────────
@@ -55,7 +56,7 @@ function tripTypeToFilterKey(tripType: string): string {
 
 function bookingToEvent(b: Booking): CalendarEvent {
   return {
-    id:       String(b.id),
+    id:       b.reference,
     date:     b.date,
     time:     b.time,
     duration: b.duration,
@@ -95,43 +96,28 @@ function BookingCard({
   if (compact) {
     return (
       <>
-        <div className="flex justify-between items-center text-[8px] text-muted-foreground mb-0.5">
-          <span className="font-semibold text-foreground/70 truncate">{event.subtitle}</span>
-          <span className="font-semibold shrink-0">{event.time}</span>
-        </div>
-        <p className="text-[10px] font-semibold text-foreground group-hover:text-blue-400 transition-colors truncate">
-          {event.title}
+        <p className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+          {event.time}
+          {booking?.leg && <RoundTripBadge compact leg={booking.leg} />}
         </p>
-        {pickup && (
-          <p className="text-[8px] text-muted-foreground truncate">{pickup}</p>
-        )}
-        {driver && (
-          <div className="flex items-center gap-0.5 text-[7px] text-blue-400 mt-0.5 w-fit">
-            <User className="size-2" />{driver.name.split(" ")[0]}
-          </div>
-        )}
+        <p className="truncate text-sm font-medium text-foreground">{event.title}</p>
+        {driver && <p className="truncate text-xs text-muted-foreground">{driver.name.split(" ")[0]}</p>}
       </>
     );
   }
 
   return (
     <>
-      <div className="flex items-center gap-1.5">
-        <span className="text-[9px] font-semibold">{event.subtitle}</span>
-        <span className="text-[9px] text-muted-foreground">{event.time}</span>
-      </div>
-      <p className="text-xs font-semibold text-foreground truncate group-hover:text-blue-400 transition-colors">
-        {event.title}
+      <p className="flex items-center gap-3 text-xs tabular-nums text-muted-foreground">
+        <span>{event.time}</span>
+        <span>{event.subtitle}</span>
+        {booking?.leg && <RoundTripBadge compact leg={booking.leg} />}
       </p>
-      {pickup && (
-        <p className="text-[9px] text-muted-foreground flex items-center gap-1 truncate">
-          <MapPin className="size-2.5 shrink-0" />{pickup}
+      <p className="mt-0.5 truncate text-sm font-medium text-foreground">{event.title}</p>
+      {(pickup || driver) && (
+        <p className="truncate text-xs text-muted-foreground">
+          {[pickup, driver?.name].filter(Boolean).join(" · ")}
         </p>
-      )}
-      {driver && (
-        <div className="flex items-center gap-1 text-[8px] text-blue-400 bg-blue-500/10 px-1 rounded w-fit mt-0.5">
-          <User className="size-2" />{driver.name.split(" ")[0]}
-        </div>
       )}
     </>
   );
@@ -140,17 +126,11 @@ function BookingCard({
 // ── Chauffeur list for sidebar extra slot ─────────────────────────────────────
 function ChauffeurList({ chauffeurs }: { chauffeurs: Chauffeur[] }) {
   if (!chauffeurs.length) return null;
-  const colors = ["bg-blue-500","bg-purple-500","bg-green-500","bg-orange-500","bg-pink-500","bg-teal-500"];
   return (
-    <div className="space-y-1">
-      <p className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground/50 mb-1.5">Chauffeurs</p>
-      {chauffeurs.map((c, ci) => (
-        <div key={c.id} className="flex items-center gap-2 py-1 px-1">
-          <div className={cn("size-4 rounded-full flex items-center justify-center text-[7px] text-white font-bold shrink-0", colors[ci % colors.length])}>
-            {c.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()}
-          </div>
-          <span className="text-xs text-foreground/80 truncate">{c.name}</span>
-        </div>
+    <div className="px-1.5">
+      <p className="mb-2 text-sm font-medium text-foreground">Chauffeurs</p>
+      {chauffeurs.map((c) => (
+        <p key={c.id} className="truncate py-1.5 text-sm text-muted-foreground">{c.name}</p>
       ))}
     </div>
   );

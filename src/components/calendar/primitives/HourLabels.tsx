@@ -1,4 +1,4 @@
-import { TOTAL_HOURS } from "../utils";
+import { HOUR_HEIGHT_PX, TOTAL_HOURS } from "../utils";
 
 export function HourLabels() {
   return (
@@ -9,9 +9,10 @@ export function HourLabels() {
         return (
           <div
             key={h}
-            className="h-16 flex items-start justify-end pr-2 pt-0.5 text-[10px] text-muted-foreground select-none -mt-2"
+            className="flex items-start justify-end pr-3 text-xs tabular-nums text-muted-foreground select-none"
+            style={{ height: HOUR_HEIGHT_PX }}
           >
-            {`${disp} ${ampm}`}
+            <span className="-translate-y-1/2">{`${disp} ${ampm}`}</span>
           </div>
         );
       })}

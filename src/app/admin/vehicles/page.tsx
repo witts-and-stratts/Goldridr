@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { qk } from "@/lib/query-keys";
 import { Car, Plus, Trash2, RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/admin-ui/button";
+import { EmptyState, Page, PageHeader } from "@/components/admin-ui/page";
 import { Card, CardContent } from "@/components/admin-ui/card";
 import { Skeleton } from "@/components/admin-ui/skeleton";
 import {
@@ -132,32 +133,28 @@ export default function VehiclesPage() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
-
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Vehicles</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{vehicles.length} vehicle{vehicles.length !== 1 ? "s" : ""} registered</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => {
+    <Page>
+      <PageHeader
+        title="Vehicles"
+        description={`${vehicles.length} vehicle${vehicles.length !== 1 ? "s" : ""} registered`}
+        actions={<>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh" title="Refresh" onClick={() => {
             queryClient.invalidateQueries({ queryKey: ["vehicles"] });
             queryClient.invalidateQueries({ queryKey: qk.chauffeurs() });
           }} disabled={isPending}>
-            {isPending ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-            Refresh
+            {isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
           </Button>
-          <Button size="sm" onClick={() => { setForm(EMPTY_FORM); setAddOpen(true); }}>
-            <Plus className="size-3.5" />
+          <Button onClick={() => { setForm(EMPTY_FORM); setAddOpen(true); }}>
+            <Plus />
             Add vehicle
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
       {isPending ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i}><CardContent className="p-6 space-y-3">
+            <Card key={i}><CardContent className="space-y-4 p-(--surface-pad)">
               <Skeleton className="h-8 w-8 rounded-full" />
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-3 w-24" />
@@ -165,17 +162,17 @@ export default function VehiclesPage() {
           ))}
         </div>
       ) : vehicles.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 flex flex-col items-center gap-3 text-muted-foreground">
-            <Car className="size-10 opacity-30" />
-            <p className="text-sm">No vehicles registered</p>
-            <Button size="sm" onClick={() => { setForm(EMPTY_FORM); setAddOpen(true); }}>
-              <Plus className="size-3.5" /> Add first vehicle
+        <EmptyState
+          icon={<Car />}
+          title="No vehicles yet"
+          action={
+            <Button onClick={() => { setForm(EMPTY_FORM); setAddOpen(true); }}>
+              <Plus /> Add first vehicle
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {vehicles.map((v) => (
             <VehicleCard
               key={v.id}
@@ -244,6 +241,6 @@ export default function VehiclesPage() {
         </DialogContent>
       </Dialog>
 
-    </div>
+    </Page>
   );
 }

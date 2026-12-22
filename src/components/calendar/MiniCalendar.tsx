@@ -5,7 +5,6 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getWeekNum } from "./utils";
 
 interface MiniCalendarProps {
   month: Date;
@@ -37,31 +36,32 @@ export function MiniCalendar({
   return (
     <div className="select-none">
       {/* Month nav */}
-      <div className="flex items-center justify-between px-1 mb-2">
-        <span className="text-[11px] font-semibold text-foreground">
+      <div className="flex items-center justify-between pl-1.5 mb-3">
+        <span className="text-sm font-medium text-foreground">
           {format(month, "MMMM yyyy")}
         </span>
         <div className="flex gap-0.5">
           <button
+            aria-label="Previous month"
             onClick={() => onMonthChange(subMonths(month, 1))}
-            className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
+            className="size-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
           >
-            <ChevronLeft className="size-3" />
+            <ChevronLeft className="size-4" />
           </button>
           <button
+            aria-label="Next month"
             onClick={() => onMonthChange(addMonths(month, 1))}
-            className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
+            className="size-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
           >
-            <ChevronRight className="size-3" />
+            <ChevronRight className="size-4" />
           </button>
         </div>
       </div>
 
       {/* Day headers */}
       <div className="flex mb-1">
-        <div className="w-4" />
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-          <div key={i} className="flex-1 text-center text-[8px] font-semibold text-muted-foreground/50 uppercase">
+          <div key={i} className="flex-1 text-center text-xs text-muted-foreground">
             {d}
           </div>
         ))}
@@ -70,9 +70,6 @@ export function MiniCalendar({
       {/* Weeks */}
       {weeks.map((week, wi) => (
         <div key={wi} className="flex">
-          <div className="w-4 flex items-center justify-center">
-            <span className="text-[7px] text-muted-foreground/30">{getWeekNum(week[0])}</span>
-          </div>
           {week.map((day, di) => {
             const inMonth = isSameMonth(day, month);
             const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
@@ -85,19 +82,19 @@ export function MiniCalendar({
                   <button
                     onClick={() => onSelectDate?.(day)}
                     className={cn(
-                      "size-5 rounded-full flex items-center justify-center text-[8px] font-medium transition-all relative",
-                      isSelected ? "bg-blue-500 text-white" :
-                      isToday ? "border border-blue-500 text-blue-400" :
-                      "text-foreground/60 hover:text-foreground hover:bg-accent/50",
+                      "size-8 rounded-full flex items-center justify-center text-xs tabular-nums transition-colors relative outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+                      isSelected ? "bg-primary text-primary-foreground" :
+                      isToday ? "text-brand font-medium" :
+                      "text-foreground/80 hover:text-foreground hover:bg-accent",
                     )}
                   >
                     {format(day, "d")}
                     {hasData && !isSelected && (
-                      <span className="absolute bottom-0 left-1/2 -translate-x-1/2 size-0.5 rounded-full bg-blue-500" />
+                      <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 size-1 rounded-full bg-brand" />
                     )}
                   </button>
                 ) : (
-                  <span className="size-5" />
+                  <span className="size-8" />
                 )}
               </div>
             );

@@ -33,6 +33,8 @@ interface UnifiedBookingFormProps {
   onSuccess: () => void;
   endpoint?: string;
   showPricingOverrides?: boolean;
+  variant?: 'page' | 'dialog';
+  confirmLabel?: string;
 }
 
 export function UnifiedBookingForm({
@@ -42,6 +44,8 @@ export function UnifiedBookingForm({
   onSuccess,
   endpoint = '/api/booking',
   showPricingOverrides = false,
+  variant = 'page',
+  confirmLabel,
 }: UnifiedBookingFormProps) {
   const instanceId = useId();
   const tripFormId = `trip-form-${instanceId}`;
@@ -245,6 +249,7 @@ export function UnifiedBookingForm({
 
   return (
     <BookingFlowFrame
+      variant={variant}
       step={step}
       onBack={() =>
         setStep((current) => (current - 1) as BookingStep)
@@ -258,10 +263,12 @@ export function UnifiedBookingForm({
           contactFormId={contactFormId}
           isSubmitting={isSubmitting}
           onConfirm={submitBooking}
+          confirmLabel={confirmLabel}
         />
       }
       routePreview={
         <RoutePreview
+          className={variant === 'dialog' ? 'm-0 min-h-0 rounded-md border border-border' : undefined}
           pickupLocation={pickupLocation}
           dropoffLocation={dropoffLocation}
           serviceType={serviceType}
@@ -330,16 +337,9 @@ export function UnifiedBookingForm({
       </Activity>
 
       <Activity mode={step === 3 ? 'visible' : 'hidden'}>
-        <BookingReviewStep
-          serviceType={serviceType}
-          bookingData={form.state.values}
-          distanceData={distanceData}
-          hourlyData={hourlyData}
-          flightDetails={flightDetails}
-          isDistanceLoading={isDistanceLoading}
-        />
         {showPricingOverrides && (
           <AdminPricingPanel
+            key={[serviceType, pickupLocation, dropoffLocation, isRoundTrip, hourlyData?.hours].join('|')}
             serviceType={serviceType}
             distanceData={distanceData}
             hourlyData={hourlyData}
@@ -347,6 +347,15 @@ export function UnifiedBookingForm({
             onChange={setPricing}
           />
         )}
+        <BookingReviewStep
+          serviceType={serviceType}
+          bookingData={form.state.values}
+          distanceData={distanceData}
+          hourlyData={hourlyData}
+          flightDetails={flightDetails}
+          isDistanceLoading={isDistanceLoading}
+          pricing={showPricingOverrides ? pricing : null}
+        />
       </Activity>
     </BookingFlowFrame>
   );

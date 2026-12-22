@@ -53,7 +53,8 @@ export async function quoteRoute( origin: string, destination: string, type: Quo
   };
   const element = data.rows?.[ 0 ]?.elements?.[ 0 ];
   if ( data.status !== "OK" || element?.status !== "OK" || !element.distance?.value || !element.duration?.value ) {
-    throw new Error( element?.status === "ZERO_RESULTS" ? "Route not found" : "Failed to calculate distance" );
+    // NOT_FOUND: an address could not be geocoded (e.g. a half-typed place); ZERO_RESULTS: no driving route.
+    throw new Error( element?.status === "ZERO_RESULTS" || element?.status === "NOT_FOUND" ? "Route not found" : "Failed to calculate distance" );
   }
 
   const totalMiles = Math.round( element.distance.value / 1609.344 * 10 ) / 10;

@@ -6,7 +6,7 @@ import { pocketBaseCollections } from "@/lib/pocketbase/collections";
 import { createWithLegacyId, first } from "@/lib/pocketbase/core";
 import { checkBookingClash, getBookingByReference, updateBookingStatus, type BookingRecord } from "@/lib/pocketbase/repository";
 import { getPaymentSettings } from "@/lib/admin-settings";
-import { paymentTokenHash } from "./tokens";
+import { paymentToken, paymentTokenHash } from "./tokens";
 import { isLegActive, rideReference, type BookingLeg } from "@/lib/booking-legs";
 import type { PaymentAttempt, PaymentMethod, PaymentProvider, PaymentRefund, PaymentStatus } from "./types";
 import { cancelPaymentReminder } from "./hold-expiry";
@@ -104,6 +104,27 @@ export async function extendPaymentHold( bookingReference: string, extensionMinu
   }
 
   return { kind: "extended", holdExpiresAt };
+}
+
+/**
+ * Issues a fresh checkout link so an admin can take payment for an unpaid booking.
+ * Only the hash of a link is stored, so the old link stops working. A lapsed hold is
+ * reopened for the usual hold length so the checkout does not expire straight away.
+ */
+export async function issuePaymentLink( bookingReference: string ): Promise<{ kind: "issued"; token: string; holdExpiresAt: string } | { kind: "not_found" | "invalid_status" }> {
+  const booking = await getBookingByReference( bookingReference );
+  if ( !booking ) return { kind: "not_found" };
+  if ( booking.status !== "pending_payment" ) return { kind: "invalid_status" };
+  const bookingRow = await first( pocketBaseCollections.bookings, "reference = {:reference}", { reference: bookingReference } );
+  if ( !bookingRow ) return { kind: "not_found" };
+  const now = Date.now();
+  const currentHold = booking.holdExpiresAt ? new Date( booking.holdExpiresAt ).getTime() : Number.NaN;
+  const holdExpiresAt = Number.isFinite( currentHold ) && currentHold > now
+    ? booking.holdExpiresAt!
+    : new Date( now + ( await getPaymentSettings() ).holdMinutes * 60_000 ).toISOString();
+  const token = paymentToken();
+  await pb().collection( pocketBaseCollections.bookings ).update( bookingRow.id, { paymentTokenHash: paymentTokenHash( token ), holdExpiresAt } );
+  return { kind: "issued", token, holdExpiresAt };
 }
 
 export async function createPaymentAttempt( input: { booking: BookingRecord; method: PaymentMethod; provider: PaymentProvider } ): Promise<PaymentAttempt> {

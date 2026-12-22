@@ -12,6 +12,7 @@ export const pocketBaseCollections = {
   chauffeurs: "chauffeurs",
   bookings: "bookings",
   payments: "payments",
+  invoices: "invoices",
   discounts: "discount_codes",
   blockedSlots: "blocked_slots",
   settings: "app_settings",

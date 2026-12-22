@@ -40,6 +40,7 @@ interface RoutePreviewProps {
   terminal?: string;
   isLoading?: boolean;
   returnTrip?: ReturnTrip | null;
+  className?: string;
 }
 
 export interface ReturnTrip {
@@ -399,6 +400,7 @@ export function RoutePreview({
   terminal,
   isLoading,
   returnTrip,
+  className,
 }: RoutePreviewProps) {
   const isHourly = serviceType === 'hourly';
   const hasPickup = pickupLocation.trim().length > 0;
@@ -417,7 +419,7 @@ export function RoutePreview({
   const hasRoute = hasPickup && (isHourly || hasDropoff);
 
   return (
-    <div className='relative isolate hidden min-h-[520px] overflow-hidden lg:flex lg:flex-col m-8 rounded-lg'>
+    <div className={cn('relative isolate hidden min-h-[520px] overflow-hidden lg:flex lg:flex-col m-8 rounded-lg', className)}>
       <div className='pointer-events-none absolute inset-x-6 top-6 z-10 flex flex-col gap-3'>
         <AnimatePresence>
           {flightDetails && (

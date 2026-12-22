@@ -3,19 +3,18 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
-import { Loader2, Plus, RefreshCw, Search } from "lucide-react";
+import { Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin-ui/button";
-import { Card, CardContent } from "@/components/admin-ui/card";
-import { Input } from "@/components/admin-ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/admin-ui/tabs";
+import { ConfirmDialog } from "@/components/admin-ui/confirm-dialog";
+import { Page, PageHeader } from "@/components/admin-ui/page";
 import type { Payment, PaymentBooking, PaymentMethod, PaymentStatus } from "./types";
-import { FILTER_OPTIONS } from "./constants";
 import { formatMoney } from "./utils";
 import { SummaryCards } from "./components/summary-cards";
 import { PaymentsTable } from "./components/payments-table";
 import { RecordPaymentDialog } from "./components/record-payment-dialog";
 import { PaymentTransactionDialog } from "./components/payment-transaction-dialog";
+import { EmailDocumentDialog } from "@/app/admin/components/email-document-dialog";
 import { RefundDialog, type RefundRequest } from "./components/refund-dialog";
 
 export default function PaymentsPage() {
@@ -50,8 +49,8 @@ export default function PaymentsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [detailsPaymentId, setDetailsPaymentId] = useState<number | null>(null);
   const [refundPaymentId, setRefundPaymentId] = useState<number | null>(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
+  const [pendingDeletePayment, setPendingDeletePayment] = useState<Payment | null>(null);
   const [bookingReference, setBookingReference] = useState("");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("card");
@@ -65,21 +64,6 @@ export default function PaymentsPage() {
     const refunded = payments.reduce((t, p) => t + (p.refundedCents || (p.status === "refunded" ? p.amountCents : 0)), 0);
     return { paid, pending, refunded };
   }, [payments]);
-
-  const filteredPayments = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return payments.filter(payment => {
-      const matchesStatus = statusFilter === "all" || payment.status === statusFilter;
-      const matchesSearch = !query || [
-        payment.bookingReference,
-        payment.customerName,
-        payment.customerEmail,
-        payment.transactionReference || "",
-        payment.cardLast4 || "",
-      ].some(value => value.toLowerCase().includes(query));
-      return matchesStatus && matchesSearch;
-    });
-  }, [payments, search, statusFilter]);
 
   function resetForm() {
     setBookingReference("");
@@ -154,17 +138,17 @@ export default function PaymentsPage() {
     }
   }
 
-  async function removePayment(payment: Payment) {
-    if (!window.confirm(`Delete the payment record for ${payment.bookingReference}?`)) return;
-    try {
-      const response = await fetch(`/api/admin/payments?id=${payment.id}`, { method: "DELETE" });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "Failed to delete payment");
-      queryClient.invalidateQueries({ queryKey: qk.payments() });
-      toast.success("Payment deleted");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to delete payment");
-    }
+  function removePayment(payment: Payment) {
+    setPendingDeletePayment(payment);
+  }
+
+  async function confirmRemovePayment() {
+    if (!pendingDeletePayment) return;
+    const response = await fetch(`/api/admin/payments?id=${pendingDeletePayment.id}`, { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || "Failed to delete payment");
+    queryClient.invalidateQueries({ queryKey: qk.payments() });
+    toast.success("Payment deleted");
   }
 
   async function verifyZelle(payment: Payment, action: "approve" | "reject") {
@@ -196,66 +180,57 @@ export default function PaymentsPage() {
   }
 
   return (
-    <div className="mx-auto h-full max-w-7xl space-y-6 overflow-auto p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Payments</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Review individual payment attempts and processor outcomes.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => {
+    <Page>
+      <PageHeader
+        title="Payments"
+        description="Every payment attempt and how the processor settled it."
+        actions={<>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh" title="Refresh" onClick={() => {
             queryClient.invalidateQueries({ queryKey: qk.payments() });
             queryClient.invalidateQueries({ queryKey: qk.bookings() });
           }} disabled={loading}>
-            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-            Refresh
+            {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
           </Button>
-          <Button size="sm" onClick={() => setDialogOpen(true)}>
-            <Plus className="size-3.5" />
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus />
             Record payment
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
       <SummaryCards summary={summary} />
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-          <div className="relative max-w-md flex-1">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="pl-9"
-              placeholder="Search customer, booking, or transaction"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-            />
-          </div>
-          <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-            <TabsList className="h-9">
-              <TabsTrigger value="all">All</TabsTrigger>
-              {FILTER_OPTIONS.map(option => (
-                <TabsTrigger key={option} value={option} className="capitalize">{option.replaceAll("_", " ")}</TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </CardContent>
-      </Card>
-
       <PaymentsTable
         payments={payments}
-        filteredPayments={filteredPayments}
         loading={loading}
         onUpdateStatus={updateStatus}
         onRemove={removePayment}
         onVerify={verifyZelle}
         onRefund={refundPayment}
         onViewDetails={payment => setDetailsPaymentId(payment.id)}
+        onEmailReceipt={setReceiptPayment}
       />
 
       <PaymentTransactionDialog
         payment={payments.find(payment => payment.id === detailsPaymentId) || null}
         onClose={() => setDetailsPaymentId(null)}
         onRefund={refundPayment}
+        onEmailReceipt={payment => { setDetailsPaymentId(null); setReceiptPayment(payment); }}
+      />
+
+      <EmailDocumentDialog
+        onClose={() => setReceiptPayment(null)}
+        document={receiptPayment ? {
+          id: String(receiptPayment.id),
+          title: `Email receipt for ${receiptPayment.bookingReference}`,
+          description: `Sends the ${formatMoney(receiptPayment.amountCents, receiptPayment.currency)} payment receipt from GoldRidr with the PDF attached.`,
+          attachment: `receipt-${receiptPayment.bookingReference}.pdf`,
+          defaultTo: receiptPayment.customerEmail,
+          url: `/api/admin/payments/${receiptPayment.id}/email`,
+          queryKey: [...qk.payments(), receiptPayment.id, "receipt-email"],
+          sendLabel: "Send receipt",
+          sentMessage: to => `Receipt for ${receiptPayment.bookingReference} sent to ${to}`,
+        } : null}
       />
 
       <RefundDialog
@@ -283,6 +258,18 @@ export default function PaymentsPage() {
         onNotesChange={setNotes}
         onSubmit={recordPayment}
       />
-    </div>
+
+      <ConfirmDialog
+        open={pendingDeletePayment !== null}
+        onOpenChange={open => { if (!open) setPendingDeletePayment(null); }}
+        title="Delete payment record?"
+        description={<>
+          Delete the payment record for booking <span className="font-mono text-foreground">{pendingDeletePayment?.bookingReference}</span>? This cannot be undone.
+        </>}
+        confirmLabel="Delete payment"
+        pendingLabel="Deleting…"
+        onConfirm={confirmRemovePayment}
+      />
+    </Page>
   );
 }

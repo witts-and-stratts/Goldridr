@@ -5,18 +5,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
 import {
   BadgePercent,
+  Ban,
   CheckCircle2,
-  CircleDollarSign,
+  Copy,
+  Eye,
   Loader2,
   MoreHorizontal,
   Plus,
-  Search,
   TicketPercent,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/admin-ui/button";
-import { Card, CardContent } from "@/components/admin-ui/card";
+import { Page, PageHeader, Stats } from "@/components/admin-ui/page";
 import { Checkbox } from "@/components/admin-ui/checkbox";
 import {
   Dialog,
@@ -30,6 +30,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/admin-ui/dropdown-menu";
 import { Input } from "@/components/admin-ui/input";
@@ -40,15 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/admin-ui/select";
-import { Skeleton } from "@/components/admin-ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/admin-ui/table";
+import { DataTable, DataTableColumnHeader, facetFilter, type DataTableColumnDef, type DataTableFacet, type DataTableRow } from "@/components/admin-ui/data-table";
 import type { DiscountCode } from "./types";
 import { EMPTY_FORM } from "./constants";
 import { formatMoney, discountStatus } from "./utils";
@@ -68,13 +61,11 @@ export default function DiscountsPage() {
     },
   } );
 
-  const discountCodes = discountCodesData ?? [];
+  const discountCodes = useMemo( () => discountCodesData ?? [], [ discountCodesData ] );
 
   const [ saving, setSaving ] = useState( false );
   const [ dialogOpen, setDialogOpen ] = useState( false );
   const [ usageCode, setUsageCode ] = useState<DiscountCode | null>( null );
-  const [ search, setSearch ] = useState( "" );
-  const [ statusFilter, setStatusFilter ] = useState( "all" );
   const [ form, setForm ] = useState( EMPTY_FORM );
 
   const summary = useMemo( () => ( {
@@ -83,17 +74,6 @@ export default function DiscountsPage() {
     redemptions: discountCodes.reduce( ( total, discount ) => total + discount.trackedRedemptions, 0 ),
     discountValue: discountCodes.reduce( ( total, discount ) => total + discount.totalDiscountCents, 0 ),
   } ), [ discountCodes ] );
-
-  const filteredCodes = useMemo( () => {
-    const query = search.trim().toLowerCase();
-    return discountCodes.filter( discount => {
-      const matchesSearch = !query
-        || discount.code.toLowerCase().includes( query )
-        || discount.label.toLowerCase().includes( query );
-      const matchesStatus = statusFilter === "all" || discountStatus( discount ) === statusFilter;
-      return matchesSearch && matchesStatus;
-    } );
-  }, [ discountCodes, search, statusFilter ] );
 
   const createDiscount = async ( event: React.FormEvent ) => {
     event.preventDefault();
@@ -155,142 +135,167 @@ export default function DiscountsPage() {
     queryClient.invalidateQueries( { queryKey: qk.discounts() } );
   };
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+  const copyCode = ( code: string ) => navigator.clipboard.writeText( code ).then(
+    () => toast.success( "Code copied" ),
+    () => toast.error( "Couldn't copy to clipboard" ),
+  );
+
+  const columns: DataTableColumnDef<DiscountCode>[] = [
+    {
+      id: "code",
+      accessorFn: discount => discount.code,
+      header: ( { column } ) => <DataTableColumnHeader column={column} title="Code" />,
+      cell: ( { row } ) => (
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Pricing tools</p>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight">Discounts</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Create promotional codes, control availability, and audit every booking that redeemed a discount.
-          </p>
+          <p className="font-medium">{row.original.code}</p>
+          <p className="text-xs text-muted-foreground">{row.original.label}</p>
         </div>
-        <Button onClick={ () => setDialogOpen( true ) }>
-          <Plus className="size-4" />
-          New discount
-        </Button>
-      </header>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Discount codes", value: summary.totalCodes, icon: TicketPercent },
-          { label: "Active codes", value: summary.activeCodes, icon: CheckCircle2 },
-          { label: "Tracked redemptions", value: summary.redemptions, icon: Users },
-          { label: "Discounts granted", value: formatMoney( summary.discountValue ), icon: CircleDollarSign },
-        ].map( item => (
-          <Card key={item.label}>
-            <CardContent className="flex items-center justify-between p-5">
-              <div>
-                <p className="text-xs text-muted-foreground">{item.label}</p>
-                <p className="mt-2 text-2xl font-semibold tracking-tight">{item.value}</p>
-              </div>
-              <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                <item.icon className="size-5" />
-              </div>
-            </CardContent>
-          </Card>
-        ) )}
-      </div>
-
-      <Card>
-        <CardContent className="p-0">
-          <div className="flex flex-wrap items-center gap-3 border-b p-4">
-            <div className="relative min-w-[240px] flex-1">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={ search }
-                onChange={ event => setSearch( event.target.value ) }
-                placeholder="Search code or campaign"
-                className="pl-9"
-              />
-            </div>
-            <Select value={ statusFilter } onValueChange={ value => setStatusFilter( value || "all" ) }>
-              <SelectTrigger className="w-[170px]">
-                <SelectValue placeholder="All statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="disabled">Disabled</SelectItem>
-                <SelectItem value="expired">Expired</SelectItem>
-                <SelectItem value="exhausted">Limit reached</SelectItem>
-              </SelectContent>
-            </Select>
+      ),
+    },
+    {
+      id: "kind",
+      accessorFn: discount => discount.kind,
+      header: ( { column } ) => <DataTableColumnHeader column={column} title="Discount" />,
+      filterFn: facetFilter,
+      sortFn: ( a: DataTableRow<DiscountCode>, b: DataTableRow<DiscountCode> ) => a.original.kind === b.original.kind ? a.original.value - b.original.value : a.original.kind.localeCompare( b.original.kind ),
+      cell: ( { row } ) => row.original.kind === "percent" ? `${ row.original.value }%` : formatMoney( row.original.value ),
+    },
+    {
+      id: "status",
+      accessorFn: discount => discountStatus( discount ),
+      header: "Status",
+      enableSorting: false,
+      filterFn: facetFilter,
+      cell: ( { row } ) => <StatusBadge discount={row.original} />,
+    },
+    {
+      id: "usage",
+      accessorFn: discount => discount.trackedRedemptions,
+      header: ( { column } ) => <DataTableColumnHeader column={column} title="Usage" />,
+      cell: ( { row } ) => {
+        const discount = row.original;
+        return <>
+          <span className="tabular-nums">
+            {discount.trackedRedemptions}
+            {discount.maxRedemptions !== null ? ` / ${ discount.maxRedemptions }` : ""}
+          </span>
+          {discount.redemptions !== discount.trackedRedemptions && (
+            <p className="text-xs text-muted-foreground">{discount.redemptions} claimed</p>
+          )}
+        </>;
+      },
+    },
+    {
+      id: "discounted",
+      accessorFn: discount => discount.totalDiscountCents,
+      header: ( { column } ) => <DataTableColumnHeader column={column} title="Discounted" />,
+      meta: { align: "right", className: "tabular-nums" },
+      cell: ( { row } ) => formatMoney( row.original.totalDiscountCents ),
+    },
+    {
+      id: "revenue",
+      accessorFn: discount => discount.totalRevenueCents,
+      header: ( { column } ) => <DataTableColumnHeader column={column} title="Revenue" />,
+      meta: { align: "right", className: "tabular-nums" },
+      cell: ( { row } ) => formatMoney( row.original.totalRevenueCents ),
+    },
+    {
+      id: "expires",
+      accessorFn: discount => discount.expiresAt ? new Date( discount.expiresAt ).getTime() : Number.MAX_SAFE_INTEGER,
+      header: ( { column } ) => <DataTableColumnHeader column={column} title="Expires" />,
+      meta: { cellClassName: "text-sm text-muted-foreground" },
+      cell: ( { row } ) => row.original.expiresAt
+        ? new Date( row.original.expiresAt ).toLocaleDateString( "en-US", { month: "short", day: "numeric", year: "numeric" } )
+        : "Never",
+    },
+    {
+      id: "actions",
+      enableSorting: false,
+      header: () => <span className="sr-only">Actions</span>,
+      cell: ( { row } ) => {
+        const discount = row.original;
+        return (
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Actions for ${ discount.code }`}>
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onClick={ () => setUsageCode( discount ) }><Eye className="size-4" />View usage</DropdownMenuItem>
+                <DropdownMenuItem onClick={ () => void copyCode( discount.code ) }><Copy className="size-4" />Copy code</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={ () => toggleDiscount( discount ) } className={discount.active ? "text-destructive" : "text-success"}>
+                  {discount.active ? <Ban className="size-4" /> : <CheckCircle2 className="size-4" />}
+                  {discount.active ? "Disable code" : "Enable code"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
+        );
+      },
+    },
+  ];
 
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Discount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Usage</TableHead>
-                <TableHead>Discounted</TableHead>
-                <TableHead>Revenue</TableHead>
-                <TableHead>Expires</TableHead>
-                <TableHead className="w-12" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              { loading ? Array.from( { length: 4 } ).map( ( _, index ) => (
-                <TableRow key={index}>
-                  <TableCell colSpan={8}><Skeleton className="h-10 w-full" /></TableCell>
-                </TableRow>
-              ) ) : filteredCodes.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-32 text-center text-muted-foreground">
-                    {discountCodes.length === 0 ? "No discount codes have been created." : "No discount codes match these filters."}
-                  </TableCell>
-                </TableRow>
-              ) : filteredCodes.map( discount => (
-                <TableRow key={discount.id}>
-                  <TableCell>
-                    <button type="button" className="text-left" onClick={ () => setUsageCode( discount ) }>
-                      <p className="font-mono text-sm font-semibold">{discount.code}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{discount.label}</p>
-                    </button>
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {discount.kind === "percent" ? `${discount.value}%` : formatMoney( discount.value )}
-                  </TableCell>
-                  <TableCell><StatusBadge discount={discount} /></TableCell>
-                  <TableCell>
-                    <button type="button" onClick={ () => setUsageCode( discount ) } className="font-medium hover:underline">
-                      {discount.trackedRedemptions}
-                      {discount.maxRedemptions !== null ? ` / ${discount.maxRedemptions}` : ""}
-                    </button>
-                    {discount.redemptions !== discount.trackedRedemptions && (
-                      <p className="text-[11px] text-muted-foreground">{discount.redemptions} claimed</p>
-                    )}
-                  </TableCell>
-                  <TableCell>{formatMoney( discount.totalDiscountCents )}</TableCell>
-                  <TableCell>{formatMoney( discount.totalRevenueCents )}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {discount.expiresAt
-                      ? new Date( discount.expiresAt ).toLocaleDateString( "en-US", { month: "short", day: "numeric", year: "numeric" } )
-                      : "Never"}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Actions for ${discount.code}`}>
-                          <MoreHorizontal className="size-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={ () => setUsageCode( discount ) }>View usage</DropdownMenuItem>
-                        <DropdownMenuItem onClick={ () => toggleDiscount( discount ) }>
-                          {discount.active ? "Disable code" : "Enable code"}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ) ) }
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+  const facets: DataTableFacet[] = [
+    {
+      columnId: "status",
+      title: "Status",
+      options: [
+        { label: "Active", value: "active" },
+        { label: "Disabled", value: "disabled" },
+        { label: "Expired", value: "expired" },
+        { label: "Limit reached", value: "exhausted" },
+      ],
+    },
+    {
+      columnId: "kind",
+      title: "Type",
+      options: [
+        { label: "Percentage", value: "percent" },
+        { label: "Fixed amount", value: "fixed" },
+      ],
+    },
+  ];
+
+  return (
+    <Page>
+      <PageHeader
+        title="Discounts"
+        description="Create promotional codes, control availability, and review the bookings that used them."
+        actions={
+          <Button onClick={ () => setDialogOpen( true ) }>
+            <Plus />
+            New discount
+          </Button>
+        }
+      />
+
+      <Stats
+        loading={loading}
+        items={[
+          { label: "Active codes", value: summary.activeCodes },
+          { label: "All codes", value: summary.totalCodes },
+          { label: "Redemptions", value: summary.redemptions },
+          { label: "Discounts granted", value: formatMoney( summary.discountValue ) },
+        ]}
+      />
+
+      <DataTable
+        columns={columns}
+        data={discountCodes}
+        loading={loading}
+        getRowId={discount => String( discount.id )}
+        onRowClick={setUsageCode}
+        searchText={discount => `${ discount.code } ${ discount.label }`}
+        searchPlaceholder="Search code or campaign"
+        facets={facets}
+        noun="codes"
+        emptyIcon={<TicketPercent />}
+        emptyTitle="No discount codes yet"
+        emptyDescription="Create a code to offer riders a promotion."
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -347,6 +352,6 @@ export default function DiscountsPage() {
       </Dialog>
 
       <UsageDialog usageCode={usageCode} onClose={() => setUsageCode( null )} />
-    </div>
+    </Page>
   );
 }

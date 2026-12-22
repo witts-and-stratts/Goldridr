@@ -72,7 +72,9 @@ export function CalendarProvider({
   const [internalDate, setInternalDate] = useState<Date>(defaultDate ?? new Date());
   const [sidebarDate, setSidebarDate] = useState<Date>(defaultDate ?? new Date());
   const [now, setNow] = useState(new Date());
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches,
+  );
   const resolvedGroups = filterGroups ?? DEFAULT_FILTER_GROUPS;
   const [activeFilters, setActiveFilters] = useState<string[]>(
     resolvedGroups.map((g) => g.key).concat("blocked"),

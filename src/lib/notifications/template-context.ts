@@ -21,7 +21,17 @@ export interface TemplateContext {
     duration: string;
     estimatedTotal: string;
     notes: string;
+    /** "Outbound leg" or "Return leg" when the message is about one leg of a round trip. */
+    leg: string;
+    /** " (return leg)" style suffix for one-line messages; empty for whole bookings. */
+    legNote: string;
   };
+  /** The return leg of a round trip; every field is empty for one-way bookings. */
+  returnTrip: { date: string; time: string; pickup: string; dropoff: string; flightNumber: string; statusLabel: string; summary: string };
+  /** Payment and refund amounts for payment notifications; empty otherwise. */
+  payment: { amount: string; method: string; reference: string; refundAmount: string; refundedTotal: string; refundLegs: string; fullyRefunded: boolean };
+  /** Invoice details for invoice emails; empty otherwise. */
+  invoice: { number: string; amount: string; dueDate: string; issued: string; status: string };
   chauffeur: { name: string };
   links: { payment: string; booking: string; verify: string; qrImage: string };
   company: { name: string; supportEmail: string; appUrl: string };
@@ -116,6 +126,63 @@ function tripDetailsOf( payload: Record<string, unknown> ): Record<string, unkno
     : {};
 }
 
+function paymentOf( payload: Record<string, unknown> ): TemplateContext[ "payment" ] {
+  const value = payload.payment && typeof payload.payment === "object" ? payload.payment as Record<string, unknown> : {};
+  const currency = stringValue( value.currency ) || "USD";
+  const money = ( cents: unknown ) => {
+    const amount = Number( cents );
+    return Number.isFinite( amount ) && cents !== undefined && cents !== null && cents !== ""
+      ? new Intl.NumberFormat( "en-US", { style: "currency", currency } ).format( amount / 100 )
+      : "";
+  };
+  const legs = Array.isArray( value.refundLegs ) ? value.refundLegs.map( String ) : [];
+  const method = stringValue( value.method ).replaceAll( "_", " " );
+  const last4 = stringValue( value.cardLast4 );
+  return {
+    amount: money( value.amountCents ),
+    method: last4 ? `${ method } ending ${ last4 }` : method,
+    reference: stringValue( value.transactionReference ),
+    refundAmount: money( value.refundAmountCents ),
+    refundedTotal: money( value.refundedCents ),
+    refundLegs: legs.length ? `${ legs.join( " and " ) } leg${ legs.length > 1 ? "s" : "" }` : "",
+    fullyRefunded: value.fullyRefunded === true,
+  };
+}
+
+function invoiceOf( payload: Record<string, unknown> ): TemplateContext[ "invoice" ] {
+  const value = payload.invoice && typeof payload.invoice === "object" ? payload.invoice as Record<string, unknown> : {};
+  const cents = Number( value.amountCents );
+  return {
+    number: stringValue( value.number ),
+    amount: Number.isFinite( cents ) && value.amountCents !== undefined
+      ? new Intl.NumberFormat( "en-US", { style: "currency", currency: stringValue( value.currency ) || "USD" } ).format( cents / 100 )
+      : "",
+    dueDate: value.dueDate ? formatBookingDate( value.dueDate ) : "",
+    issued: value.issued ? formatBookingDate( value.issued ) : "",
+    status: stringValue( value.status ).replaceAll( "_", " " ),
+  };
+}
+
+function returnTripOf( payload: Record<string, unknown> ): TemplateContext[ "returnTrip" ] {
+  const value = payload.returnLeg && typeof payload.returnLeg === "object" ? payload.returnLeg as Record<string, unknown> : null;
+  if ( !value ) return { date: "", time: "", pickup: "", dropoff: "", flightNumber: "", statusLabel: "", summary: "" };
+  const details = value.tripDetails && typeof value.tripDetails === "object" ? value.tripDetails as Record<string, unknown> : {};
+  const date = formatBookingDate( value.date );
+  const time = formatBookingTime( value.time );
+  const status = stringValue( value.status );
+  const statusLabel = status ? formatBookingStatus( status ) : "";
+  const cancelled = [ "cancelled", "rejected" ].includes( status );
+  return {
+    date,
+    time,
+    pickup: stringValue( details.pickupLocation || details.pickup ),
+    dropoff: stringValue( details.dropoffLocation || details.destination ),
+    flightNumber: stringValue( details.flightNumber ),
+    statusLabel,
+    summary: `Return trip: ${ [ date, time ].filter( Boolean ).join( " at " ) }${ cancelled ? ` (${ statusLabel.toLowerCase() })` : "" }.`,
+  };
+}
+
 export function buildTemplateContext(
   payload: Record<string, unknown>,
   options: TemplateContextOptions = {}
@@ -144,6 +211,9 @@ export function buildTemplateContext(
   const reminderHours = stringValue( payload.reminderHours );
   const messageValue = stringValue( payload.message );
   const subjectValue = stringValue( payload.subject );
+  const leg = stringValue( payload.leg );
+  const legLabel = leg === "return" ? "Return leg" : leg === "outbound" ? "Outbound leg" : "";
+  const returnTrip = returnTripOf( payload );
 
   const legacy: Record<string, string> = {
     bookingReference: reference,
@@ -174,7 +244,10 @@ export function buildTemplateContext(
   return {
     booking: { reference, status, statusLabel },
     rider: { name: passengerName, email, phone: stringValue( payload.passengerPhone ) },
-    trip: { type: stringValue( payload.tripType ), serviceLabel, date, time, pickup, dropoff, passengers, flightNumber, terminal, duration, estimatedTotal, notes },
+    trip: { type: stringValue( payload.tripType ), serviceLabel, date, time, pickup, dropoff, passengers, flightNumber, terminal, duration, estimatedTotal, notes, leg: legLabel, legNote: legLabel ? ` (${ legLabel.toLowerCase() })` : "" },
+    returnTrip,
+    payment: paymentOf( payload ),
+    invoice: invoiceOf( payload ),
     chauffeur: { name: chauffeurName },
     links: {
       payment: paymentUrl,

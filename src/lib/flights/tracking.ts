@@ -113,7 +113,7 @@ export class FlightTrackingWorker {
     const timeZone = await getNotificationTimeZone();
     const synced = await this.syncBookings();
     const due = await pb.collection( pocketBaseCollections.flightTracking ).getList( 1, limit, {
-      filter: pb.filter( "active = true && nextCheckAt <= {:now}", { now: new Date().toISOString() } ),
+      filter: pb.filter( "active = true && nextCheckAt <= {:now}", { now: new Date() } ),
       sort: "nextCheckAt",
       expand: "booking,booking.chauffeur,booking.returnChauffeur,snapshot",
     } );

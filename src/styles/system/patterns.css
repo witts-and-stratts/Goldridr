@@ -1,0 +1,65 @@
+/* Presentation recipes shared by both themes. Tokens decide how they look. */
+@layer components {
+  .ds-button-text {
+    font-family: var(--font-control);
+    font-weight: var(--button-weight);
+    text-transform: var(--button-transform);
+    letter-spacing: var(--button-tracking);
+  }
+
+  .ds-page {
+    @apply mx-auto w-full max-w-[76rem] px-5 pt-6 pb-20 md:px-10 md:pt-8;
+  }
+
+  .ds-page-header {
+    @apply mb-10 flex flex-wrap items-start justify-between gap-x-8 gap-y-5;
+  }
+
+  .ds-page-title {
+    @apply font-display text-[1.75rem] leading-9 font-normal tracking-[-0.01em] text-balance;
+  }
+
+  .ds-page-description {
+    @apply mt-1.5 max-w-2xl text-sm text-muted-foreground;
+  }
+
+  .ds-section + .ds-section {
+    @apply mt-14;
+  }
+
+  .ds-section-header {
+    @apply mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3;
+  }
+
+  .ds-section-title {
+    @apply font-display text-lg leading-7 font-normal;
+  }
+
+  .ds-section-description {
+    @apply mt-0.5 text-sm text-muted-foreground;
+  }
+
+  .ds-toolbar {
+    @apply mb-5 flex flex-wrap items-center gap-2.5;
+  }
+
+  .ds-stats {
+    @apply mb-14 grid grid-cols-2 gap-4 sm:gap-5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none;
+  }
+
+  .ds-stat-value {
+    @apply mt-1.5 font-display text-2xl leading-9 sm:text-[2rem] sm:leading-10 font-normal tracking-[-0.015em] tabular-nums;
+  }
+
+  .ds-empty {
+    @apply flex flex-col items-center gap-2 px-6 py-20 text-center text-sm text-muted-foreground;
+  }
+
+  .ds-empty > svg {
+    @apply mb-2 size-7 opacity-60;
+  }
+
+  .ds-empty-title {
+    @apply font-display text-base font-medium text-foreground;
+  }
+}

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   Check,
-  ChevronDown,
   Clock,
   DollarSign,
   Flag,
@@ -12,7 +11,6 @@ import {
   MailOpen,
   MapPin,
   MoveRight,
-  Phone,
   RefreshCw,
   Trash2,
   UserRound,
@@ -44,8 +42,6 @@ export function NotificationDetail( {
   onMarkUnread: () => void;
   onDelete: () => void;
 } ) {
-  const [ detailsOpen, setDetailsOpen ] = useState( false );
-
   return (
     <article className={styles.article}>
       <div className={styles.detailHeader}>
@@ -69,25 +65,10 @@ export function NotificationDetail( {
         </div>
       </div>
       <h2 className={styles.heading}>{item.title}</h2>
-      <p className={styles.timestamp}>{new Date( item.createdAt ).toLocaleString()}</p>
+      <p className={styles.timestamp}>{formatDateTime( item.createdAt )}</p>
       <div className={styles.bodySection}>
-        <button
-          type="button"
-          onClick={() => setDetailsOpen( current => !current )}
-          className={styles.bodyToggle}
-          aria-expanded={detailsOpen}
-        >
-          <ChevronDown className={cn( styles.chevron, !detailsOpen && styles.chevronClosed )} />
-          <span>{item.body}</span>
-        </button>
+        <p className={styles.bodyText}>{item.body}</p>
       </div>
-      {detailsOpen && (
-        <dl className={styles.detailGridPanel}>
-          <Detail label="Status" value={item.readAt ? "Read" : "Unread"} />
-          <Detail label="Received" value={new Date( item.createdAt ).toLocaleString()} />
-          <Detail label="Booking" value={item.bookingReference || "Not attached"} />
-        </dl>
-      )}
       <MetadataPanel value={item.metadata} />
     </article>
   );
@@ -106,7 +87,7 @@ export function ReminderDetail( { reminder }: { reminder: ReminderDelivery } ) {
         <Detail label="Booking" value={reminder.bookingReference || "Not available"} />
         <Detail label="Recipient" value={reminder.recipient} />
         <Detail label="Pickup" value={reminder.pickupDate && reminder.pickupTime ? `${reminder.pickupDate} at ${reminder.pickupTime}` : "Not available"} />
-        <Detail label="Scheduled" value={new Date( reminder.scheduledAt ).toLocaleString()} />
+        <Detail label="Scheduled" value={formatDateTime( reminder.scheduledAt )} />
         <Detail label="Attempts" value={String( reminder.attempts )} />
         <Detail label="Provider message ID" value={reminder.providerMessageId || "Pending"} />
       </dl>
@@ -202,7 +183,7 @@ export function SmsMessageDetail( { message }: { message: MockSmsMessage } ) {
       <h2 className={styles.heading}>{message.to}</h2>
       <p className={styles.timestamp}>{formatDateTime( message.dateCreated )}</p>
       <div className={styles.bodySection}>
-        <p className={styles.bodyToggle}>{message.body}</p>
+        <p className={styles.bodyText}>{message.body}</p>
       </div>
       <dl className={styles.detailGrid}>
         <Detail label="From" value={message.from} />
@@ -236,7 +217,7 @@ function MetadataPanel( { value }: { value: string } ) {
   return (
     <section className={styles.metadata}>
       <div className={styles.metadataHead}>
-        <h3 className={styles.metadataTitle}>Metadata</h3>
+        <h3 className={styles.metadataTitle}>Details</h3>
       </div>
 
       {booking ? (
@@ -244,7 +225,7 @@ function MetadataPanel( { value }: { value: string } ) {
           <BookingCard booking={booking} />
           {extraEntries.length > 0 && (
             <div className="mt-3">
-              <Button variant="ghost" size="sm" onClick={() => setExpanded( current => !current )}>
+              <Button variant="ghost" size="sm" className="-ml-3.5" onClick={() => setExpanded( current => !current )}>
                 {expanded ? "Show less" : "Show more"}
               </Button>
             </div>
@@ -254,7 +235,7 @@ function MetadataPanel( { value }: { value: string } ) {
       ) : metadata.entries.length > 0 ? (
         <MetadataRows entries={extraEntries} />
       ) : (
-        <p className={styles.metadataEmpty}>No metadata attached.</p>
+        <p className={styles.metadataEmpty}>No further details.</p>
       )}
     </section>
   );
@@ -293,6 +274,10 @@ export interface BookingSummary {
   estimate?: string;
   driverName?: string;
   driverContact?: string;
+  /** "outbound" or "return" when the notification is about one leg of a round trip. */
+  leg?: string;
+  /** Return leg schedule and route when the notification covers a whole round trip. */
+  returnTrip?: string;
   consumedKeys: Set<string>;
   extraEntries: Array<{ key: string; value: unknown }>;
 }
@@ -302,7 +287,7 @@ export function BookingCard( { booking }: { booking: BookingSummary } ) {
     <div className={styles.bookingCard}>
       <div className={styles.bookingCardHead}>
         <div className={styles.bookingTitleWrap}>
-          <p className={styles.bookingEyebrow}>Booking Card</p>
+          <p className={styles.bookingEyebrow}>Booking</p>
           <h4 className={styles.bookingTitle}>
             <Hash className={styles.bookingTitleIcon} />
             <span className={styles.bookingTitleText}>{booking.reference || "Booking"}</span>
@@ -311,6 +296,7 @@ export function BookingCard( { booking }: { booking: BookingSummary } ) {
         <div className={styles.bookingBadges}>
           {booking.status && <Badge variant={booking.status === "cancelled" || booking.status === "rejected" ? "destructive" : "secondary"}>{humanizeKey( booking.status )}</Badge>}
           {booking.service && <Badge variant="outline">{humanizeKey( booking.service )}</Badge>}
+          {booking.leg && <Badge variant="outline">{humanizeKey( booking.leg )} leg</Badge>}
           {booking.previousStatus && <Badge variant="outline">Was {humanizeKey( booking.previousStatus )}</Badge>}
         </div>
       </div>
@@ -320,7 +306,8 @@ export function BookingCard( { booking }: { booking: BookingSummary } ) {
       {( booking.driverName || booking.driverContact ) && <DriverFact name={booking.driverName} contact={booking.driverContact} />}
 
       <dl className={styles.cardFacts}>
-        {booking.pickupDateTime && <CardFact icon={Clock} label="Pickup time" value={booking.pickupDateTime} />}
+        {booking.pickupDateTime && <CardFact icon={Clock} label={booking.returnTrip ? "Outbound pickup" : "Pickup time"} value={booking.pickupDateTime} />}
+        {booking.returnTrip && <CardFact icon={Clock} label="Return trip" value={booking.returnTrip} />}
         {booking.passengers && <CardFact icon={Users} label="Passengers" value={booking.passengers} />}
         {booking.terminal && <CardFact icon={MapPin} label="Terminal" value={booking.terminal} />}
         {booking.duration && <CardFact icon={Clock} label="Duration" value={booking.duration} />}
@@ -333,7 +320,7 @@ export function BookingCard( { booking }: { booking: BookingSummary } ) {
 function RiderFact( { name, contact }: { name?: string; contact?: string } ) {
   return (
     <div className={styles.factBox}>
-      <Phone className={styles.factIcon} />
+      <UserRound className={styles.factIcon} />
       <div className={styles.factContent}>
         <p className={styles.factLabel}>Rider</p>
         {name && <p className={styles.factPrimary}>{name}</p>}
@@ -466,6 +453,17 @@ export function getBookingSummary( value: unknown ): BookingSummary | null {
     || getString( value.driverPhone );
   const driverContact = [ driverEmail, driverPhone ].filter( Boolean ).join( " · " );
 
+  const leg = getString( value.leg );
+  const returnLeg = isRecord( value.returnLeg ) ? value.returnLeg : null;
+  const returnDetails = returnLeg && isRecord( returnLeg.tripDetails ) ? returnLeg.tripDetails : {};
+  const returnTrip = returnLeg
+    ? [
+      [ getString( returnLeg.date ), getString( returnLeg.time ) ].filter( Boolean ).join( " at " ),
+      [ getString( returnDetails.pickupLocation ), getString( returnDetails.dropoffLocation ) ].filter( Boolean ).join( " → " ),
+      getString( returnDetails.flightNumber ) ? `Flight ${ getString( returnDetails.flightNumber ) }` : "",
+    ].filter( Boolean ).join( " · " )
+    : "";
+
   if ( !reference && !passenger && !pickup && !dropoff ) return null;
 
   const consumedKeys = new Set( [
@@ -488,6 +486,9 @@ export function getBookingSummary( value: unknown ): BookingSummary | null {
     "appUrl",
     "tripDetails",
     "channels",
+    "leg",
+    "returnLeg",
+    "rideReference",
   ] );
   const consumedTripDetailKeys = new Set( [
     "pickupLocation",
@@ -500,6 +501,7 @@ export function getBookingSummary( value: unknown ): BookingSummary | null {
     "duration",
     "estimatedTotal",
     "estimatedPrice",
+    "roundTrip",
   ] );
 
   return {
@@ -518,6 +520,8 @@ export function getBookingSummary( value: unknown ): BookingSummary | null {
     estimate,
     driverName,
     driverContact,
+    leg: leg || undefined,
+    returnTrip: returnTrip || undefined,
     consumedKeys,
     extraEntries: Object.entries( tripDetails )
       .filter( ( [ key ] ) => !consumedTripDetailKeys.has( key ) )

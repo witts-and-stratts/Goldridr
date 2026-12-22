@@ -1,0 +1,112 @@
+/*
+ * Admin theme: "The Quiet Desk". Neutral charcoal, soft corners, sentence-case
+ * controls and generous rows, so a full day of dispatch work stays calm.
+ *
+ * Tokens live on <body> so they also reach portals (dialogs, menus, toasts),
+ * which render outside .admin-dashboard. The selector never matches on the
+ * public site.
+ */
+body:has(:is(.admin-dashboard, .admin-login)),
+body:has(.admin-dashboard):not(:has(.booking-overlay)) .vega-form {
+  /* Colour */
+  --gold: #f4f1ec;
+  --brand: #d2ae76;
+  --brand-foreground: #1f1a12;
+  --brand-soft: rgb(210 174 118 / 0.14);
+  --background: #1a1a1a;
+  --foreground: #f4f1ec;
+  --card: #222222;
+  --card-foreground: #f4f1ec;
+  --popover: #2a2a2a;
+  --popover-foreground: #f4f1ec;
+  --primary: #f4f1ec;
+  --primary-foreground: #1e1b19;
+  --secondary: rgb(255 255 255 / 0.08);
+  --secondary-foreground: #f4f1ec;
+  --muted: #2b2b2b;
+  --muted-foreground: #b3aca4;
+  --accent: rgb(255 255 255 / 0.08);
+  --accent-foreground: #f4f1ec;
+  --destructive: #ff8071;
+  --destructive-foreground: #2a0f0b;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.16);
+  --ring: #d2ae76;
+  --success: #7fcf9f;
+  --warning: #e9bd6b;
+  --info: #8fbfe8;
+  --chart-1: #d2ae76;
+  --chart-2: #8fbfe8;
+  --chart-3: #967443;
+  --chart-4: #ef9f8f;
+  --chart-5: #b3a2e0;
+  --sidebar: #202020;
+  --sidebar-foreground: #d9d4cd;
+  --sidebar-primary: #d2ae76;
+  --sidebar-primary-foreground: #1f1a12;
+  --sidebar-accent: rgb(255 255 255 / 0.07);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.07);
+  --sidebar-ring: #d2ae76;
+
+  /* Button roles */
+  --action: var(--primary);
+  --action-foreground: var(--primary-foreground);
+  --outline-surface: transparent;
+  --outline-line: var(--input);
+  --outline-foreground: var(--foreground);
+  --outline-hover: var(--accent);
+  --outline-hover-foreground: var(--accent-foreground);
+
+  /* Type scale */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.25 / 0.8125);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: calc(1.5 / 0.9375);
+
+  /* Shape and size */
+  --radius: 0.75rem;
+  --control-h-xs: 1.75rem;
+  --control-h-sm: 2.25rem;
+  --control-h: 2.5rem;
+  --control-h-lg: 2.75rem;
+  --control-px: 0.875rem;
+  --button-px: 1.125rem;
+  --button-px-sm: 0.875rem;
+  --button-weight: 500;
+  --button-transform: none;
+  --button-tracking: 0.01em;
+  --item-px: 0.75rem;
+  --item-py: 0.5rem;
+  --surface-pad: 1.75rem;
+  --cell-px: 0.75rem;
+  --cell-h: 4rem;
+}
+
+body:has(:is(.admin-dashboard, .admin-login)) {
+  /* Resolved here, before the brand faces are remapped one level down. */
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-gt-era-display), ui-sans-serif, system-ui, sans-serif;
+  --font-control: var(--font-gt-era-display), ui-sans-serif, system-ui, sans-serif;
+
+  color-scheme: dark;
+  font-family: var(--font-body);
+}
+
+/*
+ * Shared components still name the brand faces directly. Point them at the
+ * admin roles below <body>, where next/font's own variables stay intact for
+ * the booking overlay to inherit back.
+ */
+body:has(:is(.admin-dashboard, .admin-login)) > * {
+  --font-engravers: var(--font-body);
+  --font-gt-era-display: var(--font-body);
+  --font-engry: var(--font-heading);
+}
+
+body:has(.admin-dashboard):has(.booking-overlay) > :not(.admin-dashboard, :has(.admin-dashboard)) {
+  --font-engravers: inherit;
+  --font-gt-era-display: inherit;
+  --font-engry: inherit;
+  font-family: var(--font-gt-era-display);
+}

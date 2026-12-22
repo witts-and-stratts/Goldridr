@@ -10,9 +10,10 @@
 }
 
 .booking-overlay__frame .vega-form {
-  @apply lg:m-0 lg:h-full lg:max-w-none lg:rounded-none lg:border-0;
+  @apply lg:m-0 lg:h-full lg:max-w-none lg:grid-rows-[minmax(0,1fr)] lg:rounded-none lg:border-0;
 }
 
+/* Fill the full-height overlay but stay within it, so the step content scrolls instead of being clipped. */
 .booking-overlay__frame .vega-form > div {
-  @apply lg:max-h-none;
+  @apply lg:max-h-none lg:min-h-0;
 }

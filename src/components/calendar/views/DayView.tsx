@@ -8,6 +8,7 @@ import { HourLabels } from "../primitives/HourLabels";
 import { GridLines } from "../primitives/GridLines";
 import { TimelineEvent } from "../primitives/TimelineEvent";
 import { TimelineBlockout } from "../primitives/TimelineBlockout";
+import { useScrollToMorning } from "../use-scroll-to-morning";
 import { calcPos, computeOverlapLayout, currentTimePct, timeToMinutes, TIMELINE_HEIGHT_PX } from "../utils";
 
 export function DayView() {
@@ -22,6 +23,7 @@ export function DayView() {
   const dayBlocks = getBlockoutsForDate(ds);
   const isToday = isSameDay(currentDate, new Date());
   const nowPct = currentTimePct(now);
+  const timelineRef = useScrollToMorning(dayEvents.map((e) => e.time));
 
   const placedEvents = dayEvents
     .map((event) => ({ event, pos: calcPos(event.time, event.duration ?? 60) }))
@@ -37,12 +39,12 @@ export function DayView() {
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       {/* Sticky header */}
       <div className="flex shrink-0 border-b border-border">
-        <div className="w-14 shrink-0 border-r border-border" />
-        <div className={cn("flex-1 h-10 flex flex-col items-center justify-center", isToday && "border-b-2 border-b-blue-500")}>
-          <span className={cn("text-[9px] uppercase tracking-wider font-medium", isToday ? "text-blue-500" : "text-muted-foreground")}>
+        <div className="w-16 shrink-0" />
+        <div className={cn("flex-1 h-[4.5rem] flex flex-col items-start justify-center gap-1 px-2")}>
+          <span className={cn("text-xs", isToday ? "text-brand" : "text-muted-foreground")}>
             {format(currentDate, "EEE")}
           </span>
-          <span className={cn("text-sm font-semibold size-6 flex items-center justify-center rounded-full", isToday ? "bg-blue-500 text-white" : "text-foreground")}>
+          <span className={cn("font-display text-base size-8 -ml-1.5 flex items-center justify-center rounded-full", isToday ? "bg-primary text-primary-foreground" : "text-foreground")}>
             {format(currentDate, "d")}
           </span>
         </div>
@@ -50,10 +52,10 @@ export function DayView() {
 
       {/* Single scrollable timeline */}
       <ScrollArea className="flex-1 min-h-0">
-        <div className="pt-2">
+        <div ref={timelineRef} className="pt-2">
           <div className="flex" style={{ height: `${TIMELINE_HEIGHT_PX}px` }}>
             {/* Hours gutter */}
-            <div className="w-14 shrink-0 border-r border-border select-none pointer-events-none">
+            <div className="w-16 shrink-0 select-none pointer-events-none">
               <HourLabels />
             </div>
             {/* Events column */}
@@ -61,8 +63,8 @@ export function DayView() {
               <GridLines />
               {isToday && nowPct && (
                 <div className="absolute left-0 right-0 z-30 flex items-center pointer-events-none" style={{ top: nowPct }}>
-                  <div className="size-2 rounded-full bg-blue-500 shrink-0" />
-                  <div className="h-px flex-1 bg-blue-500/70" />
+                  <div className="size-2 rounded-full bg-brand shrink-0" />
+                  <div className="h-px flex-1 bg-brand/70" />
                 </div>
               )}
               {dayBlocks.map((block) => {
@@ -103,8 +105,8 @@ export function DayView() {
               </AnimatePresence>
               {dayEvents.length === 0 && dayBlocks.length === 0 && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground select-none">
-                  <CalendarIcon className="size-10 mb-2 opacity-20" />
-                  <p className="text-xs font-medium uppercase tracking-widest opacity-40">No events</p>
+                  <CalendarIcon className="size-7 mb-3 opacity-60" />
+                  <p className="text-sm">No events</p>
                 </div>
               )}
             </div>

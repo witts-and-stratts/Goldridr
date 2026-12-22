@@ -8,6 +8,7 @@ import { ChauffeurCalendar, type Booking } from "@/components/booking/ChauffeurC
 import { BookingDetailDialog } from "@/components/booking/BookingDetailDialog";
 import { useAdmin } from "../context";
 import { Button } from "@/components/admin-ui/button";
+import { ConfirmDialog } from "@/components/admin-ui/confirm-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/admin-ui/select";
 import type { BlockedSlot } from "./types";
 import { BlockCalendarDialog } from "./components/block-calendar-dialog";
@@ -34,6 +35,8 @@ export default function CalendarPage() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const [blockForm, setBlockForm] = useState(EMPTY_BLOCK_FORM);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [pendingDeleteBlock, setPendingDeleteBlock] = useState<{ id: number; title: string } | null>(null);
 
   useEffect(() => {
     if (currentRole.type !== "admin") return;
@@ -77,19 +80,20 @@ export default function CalendarPage() {
     return promise;
   };
 
-  const handleDelete = async (reference: string) => {
-    if (!confirm(`Delete booking ${reference}?`)) return false;
-    const promise = fetch(`/api/admin/bookings?reference=${reference}`, { method: "DELETE" })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!data.success) throw new Error(data.error);
-        setBookings((prev) => prev.filter((b) => b.reference !== reference));
-        setDetailOpen(false);
-        setSelected(null);
-        return data;
-      });
-    toast.promise(promise, { loading: "Deleting…", success: "Deleted", error: (e: Error) => e.message });
-    return promise;
+  const requestDeleteBooking = (reference: string) => {
+    setPendingDelete(reference);
+    return false;
+  };
+
+  const confirmDeleteBooking = async () => {
+    if (!pendingDelete) return;
+    const res = await fetch(`/api/admin/bookings?reference=${encodeURIComponent(pendingDelete)}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || "Failed to delete booking");
+    setBookings((prev) => prev.filter((b) => b.reference !== pendingDelete));
+    setDetailOpen(false);
+    setSelected(null);
+    toast.success("Booking deleted");
   };
 
   const handleChauffeurChange = async (reference: string, chauffeurId: string | null) => {
@@ -138,15 +142,18 @@ export default function CalendarPage() {
     toast.promise(promise, { loading: "Scheduling…", success: "Blockout created", error: (e: Error) => e.message });
   };
 
-  const handleDeleteBlock = async (id: number) => {
-    const promise = fetch(`/api/admin/blocked?id=${id}`, { method: "DELETE" })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!data.success) throw new Error(data.error);
-        setBlocked((prev) => prev.filter((b) => b.id !== id));
-        return data;
-      });
-    toast.promise(promise, { loading: "Removing…", success: "Block removed", error: (e: Error) => e.message });
+  const requestDeleteBlock = (id: number) => {
+    const block = blockedSlots.find((item) => item.id === id);
+    setPendingDeleteBlock({ id, title: block?.title ?? "blocked time" });
+  };
+
+  const confirmDeleteBlock = async () => {
+    if (!pendingDeleteBlock) return;
+    const res = await fetch(`/api/admin/blocked?id=${pendingDeleteBlock.id}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || "Failed to remove block");
+    setBlocked((prev) => prev.filter((b) => b.id !== pendingDeleteBlock.id));
+    toast.success("Block removed");
   };
 
   const activeBookings = bookings.filter((b) =>
@@ -167,7 +174,7 @@ export default function CalendarPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-[calc(100vh-3.5rem)] text-muted-foreground gap-2">
+      <div className="flex items-center justify-center h-[calc(100dvh-4rem)] text-muted-foreground gap-2">
         <Loader2 className="size-5 animate-spin" />
         <span className="text-sm">Loading calendar…</span>
       </div>
@@ -175,23 +182,23 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="h-full overflow-hidden p-4 flex flex-col gap-3">
-      <div className="flex shrink-0 items-center justify-between gap-3">
+    <div className="flex h-full flex-col gap-8 overflow-hidden px-5 pt-6 pb-6 md:px-10 md:pt-8">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Calendar</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <h1 className="ds-page-title">Calendar</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             {selectedChauffeurId === null
               ? "All chauffeur schedules"
               : `${chauffeurs.find((c) => c.id === selectedChauffeurId)?.name ?? "Chauffeur"} schedule`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {currentRole.type === "admin" && (
             <Select
               value={selectedChauffeurId === null ? "__all__" : String(selectedChauffeurId)}
               onValueChange={(value) => setSelectedChauffeurId(value === "__all__" ? null : value)}
             >
-              <SelectTrigger className="h-9 w-52 text-sm">
+              <SelectTrigger className="w-48">
                 <SelectValue placeholder="All chauffeurs" />
               </SelectTrigger>
               <SelectContent>
@@ -202,14 +209,13 @@ export default function CalendarPage() {
               </SelectContent>
             </Select>
           )}
-          <Button variant="outline" size="sm" onClick={fetchAll} disabled={loading}>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="Refresh" title="Refresh" onClick={fetchAll} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-            Refresh
           </Button>
           {currentRole.type === "admin" && <CalendarSubscribeActions />}
           {currentRole.type === "admin" && (
-            <Button variant="destructive" size="sm" onClick={() => setBlockOpen(true)}>
-              <Lock className="size-3.5" /> Block Calendar
+            <Button onClick={() => setBlockOpen(true)}>
+              <Lock /> Block time
             </Button>
           )}
         </div>
@@ -221,7 +227,7 @@ export default function CalendarPage() {
         blockedSlots={activeBlocks}
         chauffeurs={visibleChauffeurs}
         onSelectBooking={(booking) => { setSelected(booking); setDetailOpen(true); }}
-        onDeleteBlockedSlot={handleDeleteBlock}
+        onDeleteBlockedSlot={requestDeleteBlock}
       />
 
       <BlockCalendarDialog
@@ -233,7 +239,7 @@ export default function CalendarPage() {
         form={blockForm}
         onFormChange={(patch) => setBlockForm((prev) => ({ ...prev, ...patch }))}
         onSubmit={handleCreateBlock}
-        onDeleteBlock={handleDeleteBlock}
+        onDeleteBlock={requestDeleteBlock}
       />
 
       <BookingDetailDialog
@@ -243,8 +249,32 @@ export default function CalendarPage() {
         chauffeurs={chauffeurs}
         role={currentRole.type === "admin" ? "admin" : "chauffeur"}
         onStatusChange={handleStatusChange}
-        onDelete={handleDelete}
+        onDelete={requestDeleteBooking}
         onChauffeurChange={handleChauffeurChange}
+      />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+        title="Delete booking?"
+        description={<>
+          Delete booking <span className="font-mono text-foreground">{pendingDelete}</span>? This removes the booking record and cannot be undone.
+        </>}
+        confirmLabel="Delete booking"
+        pendingLabel="Deleting…"
+        onConfirm={confirmDeleteBooking}
+      />
+
+      <ConfirmDialog
+        open={pendingDeleteBlock !== null}
+        onOpenChange={(open) => { if (!open) setPendingDeleteBlock(null); }}
+        title="Remove blocked time?"
+        description={<>
+          Remove <span className="font-medium text-foreground">{pendingDeleteBlock?.title}</span> from the calendar? This cannot be undone.
+        </>}
+        confirmLabel="Remove block"
+        pendingLabel="Removing…"
+        onConfirm={confirmDeleteBlock}
       />
     </div>
   );
