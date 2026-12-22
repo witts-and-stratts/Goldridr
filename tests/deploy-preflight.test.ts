@@ -67,7 +67,13 @@ if (args[0] === 'inspect') console.log('healthy');
         assert.equal(rolloutIndex, -1);
         assert.ok(calls.some(call => call.args.includes("up") && call.image === "old-web"));
         assert.equal(await readFile(join(directory, ".deployed-image"), "utf8"), "old-web");
-        if (failure === "pocketbase") assert.equal(verifyIndex, -1);
+        if (failure === "pocketbase") {
+          assert.equal(verifyIndex, -1);
+          const diagnosticsIndex = calls.findIndex(call => call.args[0] === "inspect" && call.args.some(arg => arg.includes(".State.Health")));
+          const rollbackIndex = calls.findIndex(call => call.args.includes("up") && call.image === "old-web");
+          assert.ok(diagnosticsIndex > pbIndex);
+          assert.ok(diagnosticsIndex < rollbackIndex);
+        }
         else assert.match(result.output, /PocketBase preflight failed/);
       }
     } finally {
