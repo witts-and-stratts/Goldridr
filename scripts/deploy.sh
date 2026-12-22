@@ -94,6 +94,15 @@ persist_release_images() {
   mv "$temporary" .env
 }
 
+report_pocketbase_failure() {
+  local pocketbase_container
+  pocketbase_container="$(docker compose --env-file .env -f "$COMPOSE_FILE" ps -aq pocketbase)"
+  if [[ -n "$pocketbase_container" ]]; then
+    docker inspect --format 'PocketBase state: {{.State.Status}}, exit={{.State.ExitCode}}, oomKilled={{.State.OOMKilled}}, error={{json .State.Error}}; health={{json .State.Health}}' "$pocketbase_container" >&2 || true
+  fi
+  docker compose --env-file .env -f "$COMPOSE_FILE" logs --tail=100 pocketbase >&2 || true
+}
+
 rollback_release() {
   if [[ -n "$previous_image" && -n "$previous_pocketbase_image" ]]; then
     echo "Rolling back the previous release" >&2
@@ -123,7 +132,7 @@ fi
 
 docker compose --env-file .env -f "$COMPOSE_FILE" pull "${services[@]}"
 if ! docker compose --env-file .env -f "$COMPOSE_FILE" up -d --wait --wait-timeout 90 pocketbase; then
-  docker compose --env-file .env -f "$COMPOSE_FILE" logs --tail=100 pocketbase >&2
+  report_pocketbase_failure
   rollback_release
   exit 1
 fi

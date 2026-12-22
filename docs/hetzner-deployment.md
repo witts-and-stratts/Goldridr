@@ -40,6 +40,16 @@ Setting `POCKETBASE_SUPERUSER_EMAIL` and `POCKETBASE_SUPERUSER_PASSWORD` configu
 
 ## PocketBase deployment failures
 
+If PocketBase itself is unhealthy, capture both its process logs and Docker's health-check output before another deployment recreates it:
+
+```bash
+cd /root/goldridr
+docker logs --tail=100 goldridr-production-pocketbase-1
+docker inspect --format 'state={{.State.Status}} exit={{.State.ExitCode}} oomKilled={{.State.OOMKilled}} error={{json .State.Error}} health={{json .State.Health}}' goldridr-production-pocketbase-1
+```
+
+The health output includes the probe's exit code and message, which may be absent from the process logs. Updated deployment scripts print this information before attempting rollback. The current container may already be the rollback image; preserve the failed deployment's diagnostic output to distinguish the two.
+
 An unhealthy notification worker with `Failed to authenticate` (HTTP 400) means superuser authentication failed. Check the server's `.env` credentials against the superuser in the mounted production database. Also check any configured superuser IP restrictions. `Missing collection context` (HTTP 404) means a requested collection could not be resolved; the log alone does not identify which collection. Check the database mount and the migrations bundled in the selected PocketBase image.
 
 The deployment starts PocketBase and runs `pocketbase:verify` before rolling out the new web and notification worker containers. Verification authenticates, checks the required notification collections, and exercises persistence and realtime. A failure reports the authentication step or collection name without printing credentials.
